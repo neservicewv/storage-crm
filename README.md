@@ -8,7 +8,7 @@ A white-label management system for self-storage facilities: customers, units, p
 
 Open the live demo (GitHub Pages) or download `index.html` and open it in any modern browser. No server or install is needed.
 
-On a fresh install, sign in with the default account (username `admin`, password `admin123`), then change the password under **Settings**.
+On a fresh install, sign in with the default account (username `Test`, password `test`), then change the password under **Settings**.
 
 ## Make it yours
 

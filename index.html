@@ -2131,7 +2131,7 @@ function getUsers() {
     if (stored) return JSON.parse(stored);
   } catch(e) {}
   const defaults = [
-    { id: 1, username: 'admin', email: 'admin@example.com', password: 'admin123', name: 'Admin', role: 'admin' }
+    { id: 1, username: 'Test', email: 'test@example.com', password: 'test', name: 'Test', role: 'admin' }
   ];
   saveUsers(defaults);
   return defaults;
