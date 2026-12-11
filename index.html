@@ -827,21 +827,34 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   .form-row, .form-row-3 { grid-template-columns: 1fr; gap: 0; }
   .form-control, .search-bar { font-size: 16px; min-height: 44px; } /* 16px stops iOS zoom */
 
-  /* Tables: horizontal scroll inside their card */
-  .table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-    background:
-      linear-gradient(90deg, #fff 30%, rgba(255,255,255,0)) left / 24px 100% no-repeat local,
-      linear-gradient(270deg, #fff 30%, rgba(255,255,255,0)) right / 24px 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgba(15,23,42,0.12), transparent) left / 10px 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgba(15,23,42,0.12), transparent) right / 10px 100% no-repeat scroll;
-  }
-  table { min-width: 640px; }
-  tbody td { white-space: nowrap; }
-  thead th { font-size: 11px; padding: 8px 12px; white-space: nowrap; }
-  tbody td { padding: 10px 12px; font-size: 13px; }
+  /* Tables become stacked cards: one card per row, each cell labelled with its column name
+     (labels come from the table header via data-label, set in the keyboard/label helper). */
+  .table-wrap { overflow-x: visible; }
+  table, thead, tbody, tr, td { display: block; width: 100%; }
+  table { min-width: 0; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  tbody tr { border-bottom: 1px solid var(--border); padding: 10px 14px; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: transparent; }
+  tbody td { display: block; padding: 6px 0; border: none; font-size: 14px; text-align: right; white-space: normal; overflow-wrap: anywhere; min-height: 30px; line-height: 1.5; }
+  tbody td::after { content: ''; display: block; clear: both; }
+  tbody td::before { content: attr(data-label); float: left; margin-right: 12px; max-width: 45%; text-align: left; line-height: 21px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  tbody td:not([data-label])::before, tbody td[data-label=""]::before { content: none; }
+  tbody td[colspan] { display: block; text-align: center; padding: 0; }
+  tbody td.num, tbody td.date { text-align: right; }
+  tbody td > * { max-width: 100%; }
+  td[style*="max-width"] { max-width: none !important; }
+  .row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; }
+  /* first cell (unit / account / date) reads as the card title */
+  tbody tr > td:first-child:not([colspan]) { font-weight: 700; }
+  .pd-row-current td:first-child, .pd-row-soon td:first-child, .pd-row-late1 td:first-child,
+  .pd-row-late11 td:first-child, .pd-row-late31 td:first-child, tr.new-customer-row td:first-child { box-shadow: none; }
+  .pd-row-current { box-shadow: inset 4px 0 0 var(--status-current); }
+  .pd-row-soon { box-shadow: inset 4px 0 0 #EAB308; }
+  .pd-row-late1 { box-shadow: inset 4px 0 0 #F97316; }
+  .pd-row-late11 { box-shadow: inset 4px 0 0 var(--danger); }
+  .pd-row-late31 { box-shadow: inset 4px 0 0 var(--severe); }
+  tr.new-customer-row { box-shadow: inset 4px 0 0 #F59E0B; }
 
   /* Buttons — bigger tap targets on mobile */
   .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
@@ -857,8 +870,8 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   .page-header > .btn, .page-header > button { width: 100%; }
 
   /* Filter bar: horizontal scroll */
-  .filter-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-  .filter-chip { white-space: nowrap; flex-shrink: 0; }
+  .filter-bar { flex-wrap: wrap; }
+  .filter-chip { white-space: nowrap; }
 
   /* Modals: bottom sheet on mobile */
   .modal-overlay { padding: 0; align-items: flex-end; }
@@ -882,11 +895,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   .toast { min-width: unset; max-width: none; }
 
   /* Tab bar: horizontal scroll */
-  .tab-bar { overflow-x: auto; flex-wrap: nowrap; }
-  .tab-btn { white-space: nowrap; flex-shrink: 0; padding: 0 12px; }
+  .tab-bar { flex-wrap: wrap; overflow-x: visible; }
+  .tab-btn { white-space: nowrap; padding: 0 10px; }
 
   /* Card header wrap */
   .card-header { flex-wrap: wrap; gap: 8px; }
+  .card-header > div { flex-wrap: wrap; }
+  .card, .kpi-card { min-width: 0; }
+  .card-title { min-width: 0; overflow-wrap: anywhere; }
 
   /* Unit grid */
   .unit-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
@@ -5836,8 +5852,24 @@ async function addManualLateFee(rentalId) {
 // table links, calendar days) become focusable and respond to Enter / Space.
 (function () {
   const SEL = '.nav-item,.filter-chip,.kpi-card[onclick],.unit-cell,.table-link,.card[onclick],.cal-day:not(.other-month)';
+  // Give each table cell its column name (used for the stacked card layout on phones)
+  function labelTables(root) {
+    const tables = root.tagName === 'TABLE' ? [root] : (root.closest && root.closest('table') ? [root.closest('table')] : [...root.querySelectorAll('table')]);
+    tables.forEach(t => {
+      const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      if (!heads.length) return;
+      t.querySelectorAll('tbody tr').forEach(tr => {
+        let i = 0;
+        [...tr.children].forEach(td => {
+          if (!td.hasAttribute('colspan') && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || '');
+          i += parseInt(td.getAttribute('colspan') || '1', 10);
+        });
+      });
+    });
+  }
   function mark(root) {
     if (!root || !root.querySelectorAll) return;
+    labelTables(root);
     const els = root.matches && root.matches(SEL) ? [root] : [];
     root.querySelectorAll(SEL).forEach(el => els.push(el));
     els.forEach(el => {
