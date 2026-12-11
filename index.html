@@ -4412,7 +4412,15 @@ async function saveNewCustomer() {
   const first = document.getElementById('nc-first').value.trim();
   const last = document.getElementById('nc-last').value.trim();
   const phone = document.getElementById('nc-phone').value.trim();
-  if (!first || !last || !phone) { toast('First name, last name, and phone are required.', 'error'); return; }
+  if (!first || !last || !phone) {
+    toast('First name, last name, and phone are required.', 'error');
+    // Bring the first empty required field into view (it can be scrolled off the top of the form)
+    const missing = !first ? 'nc-first' : !last ? 'nc-last' : 'nc-phone';
+    const el = document.getElementById(missing);
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.focus({ preventScroll: true });
+    return;
+  }
   // Collect additional phones
   const additionalPhones = getAdditionalPhones('nc-additional-phones');
   const dlData = document.getElementById('nc-dl-data').value;
@@ -5407,6 +5415,11 @@ function onDLFileSelected(event, inputId) {
   };
   reader.readAsDataURL(file);
 }
+
+// The driver's license photo uses a file input (camera capture), so there is no live
+// camera stream to stop. This was called after saving a new customer but never defined,
+// which left the modal open after the customer was saved.
+function stopDLCamera() {}
 
 function clearDLPhoto() {
   document.getElementById('nc-dl-data').value = '';
