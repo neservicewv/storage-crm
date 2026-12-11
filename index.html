@@ -569,6 +569,8 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 @media (max-width: 900px) {
   #sidebar { width: 60px; min-width: 60px; }
   #sidebar-logo img { max-width: 36px; max-height: 36px; }
+  #sidebar-logo .biz-name { display: none; }
+  #sidebar-logo:not(.has-logo)::before { content: '🏢'; font-size: 22px; }
   .nav-item span:not(.nav-icon):not(.nav-badge) { display: none; }
   .nav-section-label { display: none; }
   .nav-badge { display: none; }
@@ -619,6 +621,8 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   #sidebar.mobile-open .nav-section-label { display: block !important; }
   #sidebar.mobile-open .nav-badge { display: inline-flex !important; }
   #sidebar-logo img { max-width: 160px; max-height: 48px; }
+  #sidebar-logo .biz-name { display: block; }
+  #sidebar-logo:not(.has-logo)::before { content: none; }
 
   /* Show hamburger button */
   #mobile-menu-btn { display: block; }
