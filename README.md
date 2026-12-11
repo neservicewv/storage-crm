@@ -1,4 +1,4 @@
-# StoreVanna
+# StorVanna
 
 A white-label management system for self-storage facilities: customers, units, payments, past-due tracking, calendar, waiting list and reports.
 
@@ -10,7 +10,7 @@ On a fresh install, sign in with the default account (username `Test`, password 
 
 ## Make it yours
 
-Go to **Settings → Business Information** to set your company name and upload your logo. They appear on the sign-in screen and in the sidebar.
+Go to **Settings → Business Information** to set your company name and upload your logo. They appear in the sidebar once signed in; the sign-in screen keeps the StorVanna logo.
 
 ## Where data is stored
 
