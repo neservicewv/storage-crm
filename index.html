@@ -4842,6 +4842,8 @@ function renderWizardStep4(body, footer) {
     </div>
   `;
   footer.innerHTML += `
+    <!-- Placeholder: no action yet. Will be wired to Stripe later (hook: #wizard-collect-payment-btn). -->
+    <button type="button" class="btn btn-gold" id="wizard-collect-payment-btn" title="Card payments coming soon"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Collect Payment</button>
     <button class="btn btn-secondary" onclick="wizardSkipPayment()">Skip Payment <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
     <button class="btn btn-primary" onclick="wizardSaveStep4()">Next: Confirm <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
   `;
