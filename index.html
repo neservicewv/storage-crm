@@ -1015,6 +1015,53 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .login-footer { margin-top: 22px; font-size: 12px; color: var(--text-muted); }
 .login-footer a { color: var(--brand-ink); text-decoration: none; font-weight: 600; }
 .login-footer a:hover { text-decoration: underline; }
+
+/* Sign-in fits one screen: tighter spacing, shrinks on short screens */
+#login-screen { padding: 16px; }
+.login-card { padding: 28px 36px 20px; }
+.login-logo { max-width: 200px; max-height: 128px; margin-bottom: 2px; }
+.login-tagline { margin-bottom: 14px; }
+.login-divider { margin-bottom: 14px; }
+.login-subheading { margin-bottom: 16px; }
+.login-form .form-group { margin-bottom: 12px; }
+.login-footer { margin-top: 14px; }
+.login-footer + .login-footer { margin-top: 4px !important; }
+@media (max-width: 768px) {
+  #login-screen { padding: 12px; }
+  .login-card { padding: 22px 20px 16px; }
+}
+@media (max-height: 700px) {
+  .login-logo { max-height: 96px; }
+  .login-tagline { margin-bottom: 10px; font-size: 11px; }
+  .login-divider { margin-bottom: 10px; }
+  .login-heading { font-size: 18px; }
+  .login-subheading { margin-bottom: 12px; font-size: 13px; }
+  .login-form .form-group { margin-bottom: 10px; }
+  .login-form label { margin-bottom: 4px; }
+  .login-btn { min-height: 44px; margin-top: 2px; }
+  .login-footer { margin-top: 10px; font-size: 11px; }
+}
+@media (max-height: 600px) {
+  .login-card { padding-top: 16px; padding-bottom: 12px; }
+  .login-logo { max-height: 72px; }
+  .login-subheading { display: none; }
+  .login-heading { margin-bottom: 10px; }
+  .login-form .form-control { padding-top: 8px; padding-bottom: 8px; min-height: 40px; }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  /* Phone held sideways: logo beside the form */
+  .login-card { max-width: 640px; display: grid; grid-template-columns: 200px 1fr; column-gap: 24px; align-items: center; text-align: left; padding: 10px 20px 8px; }
+  .login-error { margin-top: 6px; padding: 5px 8px; }
+  .login-card > .login-logo, .login-card > .login-tagline { grid-column: 1; }
+  .login-card > .login-logo { grid-row: 1 / span 3; align-self: end; justify-self: center; max-height: 110px; }
+  .login-card > .login-tagline { grid-row: 4; text-align: center; align-self: start; }
+  .login-card > .login-divider { display: none; }
+  .login-card > .login-heading, .login-card > .login-form { grid-column: 2; }
+  .login-card > .login-heading { grid-row: 1; margin-bottom: 8px; }
+  .login-card > .login-form { grid-row: 2 / span 3; }
+  .login-card > .login-footer { grid-column: 1 / -1; text-align: center; margin-top: 6px; }
+  .login-form .form-group { margin-bottom: 6px; }
+}
 </style>
 </head>
 <body>
