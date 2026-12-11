@@ -1,8 +1,6 @@
-# Storage CRM
+# StoreVanna
 
 A white-label management system for self-storage facilities: customers, units, payments, past-due tracking, calendar, waiting list and reports.
-
-"Storage CRM" is a placeholder name until the product is named.
 
 ## Try it
 
@@ -19,4 +17,4 @@ Go to **Settings → Business Information** to set your company name and upload 
 All data stays in the browser it was entered in (IndexedDB and localStorage). Nothing is sent to a server, so each visitor to the demo sees only their own data. Use **Settings → Data Management → Export** to back it up.
 
 ---
-Created by [N.E. Service](https://neservicewv.com).
+Created by [New Exodus LLC](https://neservicewv.com).
