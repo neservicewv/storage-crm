@@ -465,6 +465,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
   pointer-events: none;
 }
 .search-icon .ic { width: 17px; height: 17px; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+input[type="search"] { -webkit-appearance: none; appearance: none; }
 
 /* =================== TABS =================== */
 .tab-bar {
@@ -1171,7 +1173,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
           <div class="card-header" style="flex-wrap:wrap;gap:12px;">
             <div class="search-bar-wrap" style="flex:1;min-width:200px;">
               <span class="search-icon"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
-              <input type="text" class="search-bar" id="customer-search" placeholder="Search by name, unit #, phone, or email…" oninput="filterCustomers()">
+              <input type="search" class="search-bar" id="customer-search" name="customer-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search by name, unit #, phone, or email…" oninput="filterCustomers()">
             </div>
             <div class="filter-bar" style="margin-bottom:0;">
               <span class="filter-chip active" data-filter="active" onclick="setCustomerFilter('active',this)">Active</span>
@@ -1261,7 +1263,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
           <div class="card-header" style="flex-wrap:wrap;gap:12px;">
             <div class="search-bar-wrap" style="flex:1;min-width:200px;">
               <span class="search-icon"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
-              <input type="text" class="search-bar" id="payment-search" placeholder="Search by customer, unit, or transaction type…" oninput="filterPayments()">
+              <input type="search" class="search-bar" id="payment-search" name="payment-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search by customer, unit, or transaction type…" oninput="filterPayments()">
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <label style="font-size:13px;margin:0;">Month:</label>
@@ -1310,7 +1312,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
           <div class="card-header">
             <div class="search-bar-wrap" style="flex:1;min-width:200px;">
               <span class="search-icon"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
-              <input type="text" class="search-bar" id="pastdue-search" placeholder="Search past due accounts…" oninput="filterPastDue()">
+              <input type="search" class="search-bar" id="pastdue-search" name="pastdue-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search past due accounts…" oninput="filterPastDue()">
             </div>
             <button class="btn btn-sm btn-secondary" onclick="sortPastDue('days')">Sort by Days Late</button>
             <button class="btn btn-sm btn-secondary" onclick="sortPastDue('amount')">Sort by Amount</button>
@@ -4453,6 +4455,9 @@ async function saveNewCustomer() {
   toast(`${first} ${last} added successfully.`);
   stopDLCamera();
   closeModal('modal-new-customer');
+  // Browser autofill can copy the new customer's email into the list search box; clear it
+  const custSearch = document.getElementById('customer-search');
+  if (custSearch) custSearch.value = '';
   allCustomers = await txGetAll('customers');
   loadCustomers();
 }
@@ -4614,7 +4619,7 @@ function renderWizardCustomerContent() {
     content.innerHTML = `
       <div class="form-group">
         <label>Search Customers</label>
-        <input type="text" class="form-control" placeholder="Type name, phone, or email…" oninput="wizardFilterCustomers(this.value)">
+        <input type="search" class="form-control" name="wizard-customer-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Type name, phone, or email…" oninput="wizardFilterCustomers(this.value)">
       </div>
       <div id="wz-customer-list" style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);">
         ${customers.map(c => wizardCustomerRow(c)).join('')}
