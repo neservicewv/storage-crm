@@ -2128,7 +2128,12 @@ function txGetByIndex(store, indexName, value) {
 function getUsers() {
   try {
     const stored = localStorage.getItem('storagecrm_users');
-    if (stored) return JSON.parse(stored);
+    if (stored) {
+      const list = JSON.parse(stored);
+      // Replace the earlier untouched admin/admin123 default with the current default account
+      const oldDefault = list.length === 1 && list[0].username === 'admin' && list[0].password === 'admin123';
+      if (!oldDefault) return list;
+    }
   } catch(e) {}
   const defaults = [
     { id: 1, username: 'Test', email: 'test@example.com', password: 'test', name: 'Test', role: 'admin' }
