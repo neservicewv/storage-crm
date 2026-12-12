@@ -313,6 +313,12 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .activity-item:last-child { border-bottom: none; }
 .activity-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .activity-actor { color: var(--text-secondary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late-fee-list { padding-top: 8px; border-top: 1px solid var(--border-light); }
+.late-fee-head { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.late-fee-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; flex-wrap: wrap; }
+.late-fee-amt { font-weight: 700; color: var(--status-late-11); min-width: 60px; font-variant-numeric: tabular-nums; }
+.late-fee-what { flex: 1; color: var(--text-secondary); min-width: 160px; }
+.late-fee-row.is-waived .late-fee-amt { text-decoration: line-through; color: var(--text-muted); }
 
 /* =================== KPI CARDS =================== */
 .kpi-grid {
@@ -1502,11 +1508,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
               <div class="form-group">
                 <label>Late Fee Amount ($)</label>
                 <input type="number" class="form-control" id="set-late-fee" value="20" min="0">
-                <div class="form-hint">Charged when you click Add Late Fee on a customer's rental.</div>
+                <div class="form-hint">Charged automatically once the grace period passes on unpaid rent, and when you click Add Late Fee on a customer's rental.</div>
               </div>
               <div class="form-group">
                 <label>Grace Period (Days)</label>
                 <input type="number" class="form-control" id="set-grace" value="5" min="0">
+              </div>
+              <div class="form-group">
+                <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-auto-late-fees" checked> Charge late fees automatically after the grace period</label>
               </div>
               <button class="btn btn-primary" onclick="saveSettings()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
             </div>
@@ -3053,6 +3062,14 @@ async function renderProfileOverview() {
               <div style="grid-column:1/-1;padding-top:6px;border-top:1px solid var(--border-light);">
                 <strong>Current Balance:</strong> <span style="font-size:16px;font-weight:700;color:${balance > 0 ? 'var(--status-late-11)' : 'var(--green)'};">$${fmt(Math.abs(balance))} ${balance > 0 ? 'owed' : balance < 0 ? '(credit)' : '(current)'}</span>
               </div>
+              ${rentalLateFees(r).length ? `<div class="late-fee-list" style="grid-column:1/-1;">
+                <div class="late-fee-head">Late Fees</div>
+                ${rentalLateFees(r).map(f => `<div class="late-fee-row${f.waived ? ' is-waived' : ''}">
+                  <span class="late-fee-amt">$${fmt(f.amount)}</span>
+                  <span class="late-fee-what">${f.kind === 'auto' ? `Automatic · rent due ${fmtDate(f.due_date)}` : `Added by ${escHtml(f.actor || 'staff')}`} · ${fmtDate(f.date)}${f.waived ? ` · <strong>Waived</strong> by ${escHtml(f.waived.by)} on ${fmtDate(f.waived.date)}` : ''}</span>
+                  ${f.waived ? '' : `<button class="btn btn-xs btn-secondary" onclick="waiveLateFee(${r.rental_id},'${f.src}',${f.idx})"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Waive</button>`}
+                </div>`).join('')}
+              </div>` : ''}
             </div>
           </div>`;
         }).join('')}
@@ -3087,6 +3104,12 @@ async function renderProfilePayments() {
     prevBalance += r.previous_balance || 0;
   });
   totalLateFees = payments.filter(p => p.payment_type === 'late_fee').reduce((s,p)=>s+p.amount,0);
+  // Automatic late fees (stored on the rental), minus any fee that was waived
+  profileRentals.filter(r=>r.status==='active').forEach(r => {
+    (r.late_fees||[]).forEach(f => { if (!f.waived) totalLateFees += f.amount || 0; });
+    (r.manual_late_fees||[]).forEach(f => { if (f.waived) totalLateFees -= f.amount || 0; });
+  });
+
   // Late fees added by staff from the customer profile (stored on the rental, already in its balance)
   profileRentals.filter(r=>r.status==='active').forEach(r => (r.manual_late_fees||[]).forEach(f => { totalLateFees += f.amount || 0; }));
   const rentPayments = payments.filter(p => ['rent','other'].includes(p.payment_type)).reduce((s,p)=>s+p.amount,0);
@@ -3714,6 +3737,7 @@ async function loadSettings() {
   if (settings.due_day) document.getElementById('set-due-day').value = settings.due_day;
   if (settings.late_fee) document.getElementById('set-late-fee').value = settings.late_fee;
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
+  document.getElementById('set-auto-late-fees').checked = settings.auto_late_fees !== 'off';
   // Pricing settings (admin only)
   if (settings.price_10x10) document.getElementById('set-price-10x10').value = settings.price_10x10;
   if (settings.dep_10x10)   document.getElementById('set-dep-10x10').value   = settings.dep_10x10;
@@ -3827,6 +3851,7 @@ async function saveSettings() {
     due_day: document.getElementById('set-due-day').value,
     late_fee: document.getElementById('set-late-fee').value,
     grace: document.getElementById('set-grace').value,
+    auto_late_fees: document.getElementById('set-auto-late-fees').checked ? 'on' : 'off',
   };
   data.biz_logo = pendingLogo || '';
   for (const [k,v] of Object.entries(data)) {
@@ -3834,6 +3859,7 @@ async function saveSettings() {
   }
   applyBranding({ name: data.biz_name, logo: data.biz_logo });
   toast('Settings saved successfully.');
+  if (data.auto_late_fees !== 'off') { try { await checkAutoLateFees(); } catch(e) {} }
 }
 
 async function savePricingSettings() {
@@ -5813,7 +5839,7 @@ async function initApp() {
     await openDB();
     await syncBrandingFromDB();
     await seedDemoData();
-    await checkAutoLateFees();   // Feature 10: Auto $10 late fee after grace period
+    await checkAutoLateFees();   // Feature 10: Auto late fee (Settings amount) after the grace period
     await checkEvictionFlags();  // Feature 11: Flag accounts after 3 consecutive months
     navigate('dashboard');
   } catch(err) {
@@ -5827,69 +5853,72 @@ async function initApp() {
   }
 }
 
-// Feature 10: Auto late fees — 3 tiers based on how late payment is
-// Tier 1: After 5-day grace period → $10
-// Tier 2: 1 month late (30+ days) → additional $10
-// Tier 3: 2 months late (60+ days) → additional $10
+// Feature 10: Automatic late fees
+// After each due date plus the grace period (Settings → Billing Defaults), if the rental still owes
+// money, one late fee (Settings → Late Fee Amount) is added to its balance. One fee per missed month.
+// Fees are kept on rental.late_fees (not in the payments store, which holds money received) and can
+// be waived from the customer's account.
+function addMonthsISO(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const last = new Date(y, m - 1 + n + 1, 0).getDate();
+  const dt = new Date(y, m - 1 + n, Math.min(d, last));
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
 async function checkAutoLateFees() {
+  const settings = {}; (await txGetAll('settings')).forEach(x => settings[x.key] = x.value);
+  if (settings.auto_late_fees === 'off') return;
+  const fee = parseFloat(settings.late_fee); const lateFeeAmt = isNaN(fee) ? 20 : fee;
+  const g = parseInt(settings.grace); const gracePeriod = isNaN(g) ? 5 : Math.max(0, g);
+  if (!(lateFeeAmt > 0)) return;
   const rentals = await txGetAll('rentals');
   const payments = await txGetAll('payments');
-  const gracePeriod = 5;
-  const lateFeeAmt = 10;
-  const today = new Date();
-  const activeRentals = rentals.filter(r => r.status === 'active');
-
-  for (const rental of activeRentals) {
-    if (!rental.next_due_date) continue;
-    const dueDate = new Date(rental.next_due_date + 'T00:00:00');
-    const daysLate = Math.floor((today - dueDate) / 86400000);
-    if (daysLate < gracePeriod) continue; // Still within grace period
-
-    const billingPeriod = rental.next_due_date.slice(0, 7);
-    const rentalPayments = payments.filter(p => p.rental_id === rental.rental_id && p.billing_period === billingPeriod && p.payment_type === 'late_fee');
-
-    // Determine which tiers have already been charged
-    const chargedTiers = new Set(rentalPayments.map(p => p.late_fee_tier));
-
-    // Tier 1: grace period expired (5+ days late)
-    if (!chargedTiers.has('tier1')) {
-      await txAdd('payments', {
-        rental_id: rental.rental_id, payment_type: 'late_fee', amount: lateFeeAmt,
-        date: today.toISOString().slice(0,10), method: 'auto',
-        notes: `Auto late fee — 5-day grace period expired`,
-        billing_period: billingPeriod, late_fee_tier: 'tier1', reference: 'AUTO', created_at: Date.now()
-      });
-      rental.current_balance = (rental.current_balance || 0) + lateFeeAmt;
-      await txPut('rentals', rental);
-      await logActivity(rental.customer_id, `$${lateFeeAmt} late fee (Tier 1) applied — grace period expired for ${billingPeriod}.`);
+  const today = new Date(); today.setHours(0,0,0,0);
+  for (const rental of rentals.filter(r => r.status === 'active' && r.next_due_date)) {
+    const rp = payments.filter(p => p.rental_id === rental.rental_id);
+    // Fees charged by the older automatic system (stored as payments) count as already charged
+    const legacy = new Set(rp.filter(p => p.payment_type === 'late_fee' && p.late_fee_tier).map(p => `${p.billing_period}#${p.late_fee_tier}`));
+    const basePeriod = rental.next_due_date.slice(0, 7);
+    rental.late_fees = rental.late_fees || [];
+    let changed = false;
+    for (let n = 0; n < 12; n++) {
+      const due = addMonthsISO(rental.next_due_date, n);
+      const chargeOn = new Date(due + 'T00:00:00'); chargeOn.setDate(chargeOn.getDate() + gracePeriod + 1);
+      if (today < chargeOn) break;
+      if (computeRentalBalance(rental, rp) <= 0) break; // Paid up: nothing is late
+      if (rental.late_fees.some(f => f.due_date === due)) continue;
+      if (n < 3 && legacy.has(`${basePeriod}#tier${n+1}`)) continue;
+      const entry = { id: Date.now() + n, amount: lateFeeAmt, date: today.toISOString().slice(0,10), due_date: due, kind: 'auto', actor: 'Automatic', timestamp: Date.now() };
+      rental.late_fees.push(entry);
+      rental.current_balance = parseFloat(((parseFloat(rental.current_balance) || 0) + lateFeeAmt).toFixed(2));
+      changed = true;
+      const unit = await txGet('units', rental.unit_id);
+      await txAdd('activity_log', { customer_id: rental.customer_id, message: `$${fmt(lateFeeAmt)} late fee charged automatically on Unit #${unit?.unit_number ?? '?'}: rent due ${fmtDate(due)} was not paid within the ${gracePeriod}-day grace period.`, timestamp: Date.now(), actor: 'Automatic' });
     }
-
-    // Tier 2: 1 month late (30+ days)
-    if (daysLate >= 30 && !chargedTiers.has('tier2')) {
-      await txAdd('payments', {
-        rental_id: rental.rental_id, payment_type: 'late_fee', amount: lateFeeAmt,
-        date: today.toISOString().slice(0,10), method: 'auto',
-        notes: `Auto late fee — 1 month past due`,
-        billing_period: billingPeriod, late_fee_tier: 'tier2', reference: 'AUTO', created_at: Date.now()
-      });
-      rental.current_balance = (rental.current_balance || 0) + lateFeeAmt;
-      await txPut('rentals', rental);
-      await logActivity(rental.customer_id, `$${lateFeeAmt} late fee (Tier 2) applied — 1 month past due for ${billingPeriod}.`);
-    }
-
-    // Tier 3: 2 months late (60+ days)
-    if (daysLate >= 60 && !chargedTiers.has('tier3')) {
-      await txAdd('payments', {
-        rental_id: rental.rental_id, payment_type: 'late_fee', amount: lateFeeAmt,
-        date: today.toISOString().slice(0,10), method: 'auto',
-        notes: `Auto late fee — 2 months past due`,
-        billing_period: billingPeriod, late_fee_tier: 'tier3', reference: 'AUTO', created_at: Date.now()
-      });
-      rental.current_balance = (rental.current_balance || 0) + lateFeeAmt;
-      await txPut('rentals', rental);
-      await logActivity(rental.customer_id, `$${lateFeeAmt} late fee (Tier 3) applied — 2 months past due for ${billingPeriod}.`);
-    }
+    if (changed) await txPut('rentals', rental);
   }
+}
+
+// List every late fee on a rental (automatic and added by staff), newest first
+function rentalLateFees(r) {
+  const list = [];
+  (r.late_fees || []).forEach((f, i) => list.push({ ...f, src: 'auto', idx: i }));
+  (r.manual_late_fees || []).forEach((f, i) => list.push({ ...f, kind: 'manual', src: 'manual', idx: i }));
+  return list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+}
+function waiveLateFee(rentalId, src, idx) {
+  confirmAction('Waive Late Fee?', 'The fee will be taken off the balance. It stays in the account history as waived.', async () => {
+    const r = await txGet('rentals', rentalId);
+    const arr = src === 'auto' ? (r.late_fees || []) : (r.manual_late_fees || []);
+    const f = arr[idx];
+    if (!f || f.waived) { toast('That fee was already waived.', 'error'); return; }
+    f.waived = { by: currentUser?.name || 'Staff', date: new Date().toISOString().slice(0,10), timestamp: Date.now() };
+    r.current_balance = parseFloat(((parseFloat(r.current_balance) || 0) - (f.amount || 0)).toFixed(2));
+    await txPut('rentals', r);
+    const unit = await txGet('units', r.unit_id);
+    await logActivity(r.customer_id, `$${fmt(f.amount)} late fee waived on Unit #${unit?.unit_number ?? '?'} by ${currentUser?.name || 'Staff'}.`);
+    toast(`$${fmt(f.amount)} late fee waived.`);
+    loadCustomerProfile(r.customer_id);
+  }, '⚠️', 'Waive Fee', 'btn-primary');
 }
 
 // Feature 11: Eviction Review flag — 3 consecutive months of nonpayment
