@@ -1016,6 +1016,22 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .login-footer a { color: var(--brand-ink); text-decoration: none; font-weight: 600; }
 .login-footer a:hover { text-decoration: underline; }
 
+/* Settings: unit sizes & pricing */
+.sz-table-wrap { border: 1px solid var(--border-light); border-radius: var(--radius); max-height: 560px; overflow-y: auto; }
+.sz-table-wrap thead th { position: sticky; top: 0; z-index: 1; }
+#unit-sizes-table td { padding-top: 6px; padding-bottom: 6px; vertical-align: middle; }
+.sz-input { min-height: 36px; padding: 6px 10px; max-width: 220px; }
+.sz-money { max-width: 140px; margin-left: auto; text-align: right; }
+.sz-add { display: grid; grid-template-columns: 1fr 160px 160px auto; gap: 12px; align-items: end; margin-top: 16px; }
+.sz-add .form-group { margin-bottom: 0; }
+@media (max-width: 768px) {
+  .sz-add { grid-template-columns: 1fr 1fr; }
+  .sz-add .form-group:first-child, .sz-add .btn { grid-column: 1 / -1; }
+  .sz-table-wrap { max-height: none; border: none; }
+  #unit-sizes-table td .sz-input { display: block; float: right; width: 58%; max-width: 58%; margin: 0; text-align: right; }
+  #unit-sizes-table td::after { content: ""; display: block; clear: both; }
+}
+
 /* Sign-in fits one screen: tighter spacing, shrinks on short screens */
 #login-screen { padding: 16px; }
 .login-card { padding: 28px 36px 20px; }
@@ -1526,36 +1542,23 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
             </div>
           </div>
           <div class="card" id="unit-pricing-card" style="grid-column:1/-1;display:none;">
-            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg>Unit Pricing (Admin Only)</span></div>
+            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg>Unit Sizes &amp; Pricing (Admin Only)</span></div>
             <div class="card-body">
-              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Set the default monthly rates and deposits for each unit size. These prices will be used when initializing or adding new units.</p>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-                <div>
-                  <div style="font-weight:700;font-size:14px;margin-bottom:10px;color:var(--brand-ink);">10×10 Units</div>
-                  <div class="form-group">
-                    <label>Monthly Rate ($)</label>
-                    <input type="number" class="form-control" id="set-price-10x10" value="65" min="0" step="0.01">
-                  </div>
-                  <div class="form-group">
-                    <label>Deposit ($)</label>
-                    <input type="number" class="form-control" id="set-dep-10x10" value="40" min="0" step="0.01">
-                  </div>
-                </div>
-                <div>
-                  <div style="font-weight:700;font-size:14px;margin-bottom:10px;color:var(--brand-ink);">10×25 Units</div>
-                  <div class="form-group">
-                    <label>Monthly Rate ($)</label>
-                    <input type="number" class="form-control" id="set-price-10x25" value="130" min="0" step="0.01">
-                  </div>
-                  <div class="form-group">
-                    <label>Deposit ($)</label>
-                    <input type="number" class="form-control" id="set-dep-10x25" value="65" min="0" step="0.01">
-                  </div>
-                </div>
+              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">Set the monthly rate and deposit for each unit size. Changes save right away and update every empty unit of that size. Current tenants keep the rate on their rental.</p>
+              <div class="table-wrap sz-table-wrap">
+                <table id="unit-sizes-table">
+                  <thead><tr><th>Size</th><th class="num">Monthly Rate ($)</th><th class="num">Deposit ($)</th><th class="num">Units</th><th>Actions</th></tr></thead>
+                  <tbody id="unit-sizes-tbody"></tbody>
+                </table>
               </div>
-              <div style="margin-top:8px;display:flex;gap:10px;align-items:center;">
-                <button class="btn btn-primary" onclick="savePricingSettings()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Pricing</button>
-                <button class="btn btn-secondary" onclick="confirmAction('Apply New Prices to All Units?','This will update the monthly rate and deposit on every unit that does NOT have an active tenant. Active rentals will not be changed.',()=>applyPricingToAllUnits(),'💲')"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Apply to All Units</button>
+              <div class="sz-add">
+                <div class="form-group"><label for="sz-new-size">New Size</label><input type="text" class="form-control" id="sz-new-size" placeholder="e.g. 10x15 or Boat Slip" autocomplete="off"></div>
+                <div class="form-group"><label for="sz-new-rate">Monthly Rate ($)</label><input type="number" class="form-control" id="sz-new-rate" placeholder="0.00" min="0" step="0.01"></div>
+                <div class="form-group"><label for="sz-new-dep">Deposit ($)</label><input type="number" class="form-control" id="sz-new-dep" placeholder="0.00" min="0" step="0.01"></div>
+                <button class="btn btn-primary" onclick="addUnitSize()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add Size</button>
+              </div>
+              <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-secondary" onclick="confirmAction('Apply Prices to All Units?','This sets the monthly rate and deposit on every unit that does NOT have an active tenant, using the price for its size. Active rentals will not be changed.',()=>applyPricingToAllUnits(),'💲')"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Apply to All Units</button>
               </div>
             </div>
           </div>
@@ -1815,6 +1818,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 </div>
 
 <!-- ADD/EDIT UNIT MODAL -->
+<datalist id="unit-size-options"></datalist>
 <div class="modal-overlay" id="modal-unit">
   <div class="modal">
     <div class="modal-header">
@@ -1826,32 +1830,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
       <div class="form-row">
         <div class="form-group"><label>Unit Number *</label><input type="text" class="form-control" id="um-num" placeholder="e.g. 101"></div>
         <div class="form-group"><label>Unit Size *</label>
-          <select class="form-control" id="um-size">
-            <option value="">— Select Size —</option>
-            <option value="5x5">5×5 (25 sq ft)</option>
-            <option value="5x10">5×10 (50 sq ft)</option>
-            <option value="5x15">5×15 (75 sq ft)</option>
-            <option value="10x10">10×10 (100 sq ft)</option>
-            <option value="10x15">10×15 (150 sq ft)</option>
-            <option value="10x20">10×20 (200 sq ft)</option>
-            <option value="10x25">10×25 (250 sq ft)</option>
-            <option value="10x30">10×30 (300 sq ft)</option>
-            <option value="12x20">12×20 (240 sq ft)</option>
-            <option value="12x25">12×25 (300 sq ft)</option>
-            <option value="12x30">12×30 (360 sq ft)</option>
-            <option value="15x20">15×20 (300 sq ft)</option>
-            <option value="15x30">15×30 (450 sq ft)</option>
-            <option value="20x20">20×20 (400 sq ft)</option>
-            <option value="20x30">20×30 (600 sq ft)</option>
-            <option disabled>──────────────</option>
-            <option value="Camper">Camper</option>
-            <option value="RV - Small">RV — Small (up to 25 ft)</option>
-            <option value="RV - Medium">RV — Medium (25–35 ft)</option>
-            <option value="RV - Large">RV — Large (35+ ft)</option>
-            <option value="Boat">Boat</option>
-            <option value="Trailer">Trailer</option>
-            <option value="Vehicle">Vehicle / Car</option>
-          </select>
+          <input type="text" class="form-control" id="um-size" list="unit-size-options" placeholder="Pick or type a size" autocomplete="off" onchange="fillUnitPriceFromSize()">
         </div>
       </div>
       <div class="form-row">
@@ -3349,7 +3328,17 @@ async function applyUnitStatusChange(unitId) {
   closeModal('modal-unit-action');
 }
 
+// Unit form: fill rate/deposit from the size's price when they are empty
+async function fillUnitPriceFromSize() {
+  const size = document.getElementById('um-size').value.trim();
+  const x = (await getUnitSizes()).find(y => y.size.toLowerCase() === size.toLowerCase());
+  if (!x) return;
+  const r = document.getElementById('um-rate'), d = document.getElementById('um-deposit');
+  if (!r.value && x.rate != null) r.value = x.rate;
+  if (!d.value && x.deposit != null) d.value = x.deposit;
+}
 function openAddUnitModal() {
+  getUnitSizes().then(refreshSizeOptions);
   document.getElementById('unit-modal-title').textContent = 'Add Unit';
   document.getElementById('um-id').value = '';
   document.getElementById('um-num').value = '';
@@ -3362,6 +3351,7 @@ function openAddUnitModal() {
 }
 
 async function openEditUnitModal(unitId) {
+  refreshSizeOptions(await getUnitSizes());
   const u = allUnits.find(u => u.unit_id === unitId) || await txGet('units', unitId);
   document.getElementById('unit-modal-title').textContent = `Edit Unit #${u.unit_number}`;
   document.getElementById('um-id').value = u.unit_id;
@@ -3715,13 +3705,10 @@ async function loadSettings() {
   if (settings.late_fee) document.getElementById('set-late-fee').value = settings.late_fee;
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
   // Pricing settings (admin only)
-  if (settings.price_10x10) document.getElementById('set-price-10x10').value = settings.price_10x10;
-  if (settings.dep_10x10)   document.getElementById('set-dep-10x10').value   = settings.dep_10x10;
-  if (settings.price_10x25) document.getElementById('set-price-10x25').value = settings.price_10x25;
-  if (settings.dep_10x25)   document.getElementById('set-dep-10x25').value   = settings.dep_10x25;
   // Show pricing card only for admins
   const pricingCard = document.getElementById('unit-pricing-card');
   if (pricingCard) pricingCard.style.display = (currentUser?.role === 'admin') ? '' : 'none';
+  if (currentUser?.role === 'admin') await renderUnitSizes();
 }
 
 // =================== USER MANAGEMENT ========================
@@ -3836,44 +3823,141 @@ async function saveSettings() {
   toast('Settings saved successfully.');
 }
 
-async function savePricingSettings() {
-  if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
-  const data = {
-    price_10x10: document.getElementById('set-price-10x10').value,
-    dep_10x10:   document.getElementById('set-dep-10x10').value,
-    price_10x25: document.getElementById('set-price-10x25').value,
-    dep_10x25:   document.getElementById('set-dep-10x25').value,
+// ---------- Unit sizes & pricing (settings key: unit_sizes) ----------
+const DEFAULT_UNIT_SIZES = ['5x5','5x10','5x15','10x10','10x15','10x20','10x25','10x30','12x20','12x25','12x30','15x20','15x30','20x20','20x30','Camper','RV - Small','RV - Medium','RV - Large','Boat','Trailer','Vehicle'];
+const szAttr = v => escHtml(String(v ?? '')).replace(/"/g, '&quot;');
+async function getUnitSizes() {
+  const rec = await txGet('settings', 'unit_sizes');
+  if (rec && Array.isArray(rec.value)) return rec.value;
+  // First use: build from the standard size list, using any saved 10x10 / 10x25 prices
+  const all = await txGetAll('settings'); const m = {}; all.forEach(x => m[x.key] = x.value);
+  const known = {
+    '10x10': { rate: parseFloat(m.price_10x10) || 65,  deposit: parseFloat(m.dep_10x10) || 40 },
+    '10x25': { rate: parseFloat(m.price_10x25) || 130, deposit: parseFloat(m.dep_10x25) || 65 }
   };
-  for (const [k,v] of Object.entries(data)) {
-    await txPut('settings', { key: k, value: v });
-  }
-  toast('Unit pricing saved successfully.');
+  const list = DEFAULT_UNIT_SIZES.map(size => ({ size, rate: known[size]?.rate ?? null, deposit: known[size]?.deposit ?? null }));
+  // Include any sizes already used by units
+  (await txGetAll('units')).forEach(u => { if (u.unit_size && !list.some(x => x.size === u.unit_size)) list.push({ size: u.unit_size, rate: u.monthly_rate ?? null, deposit: u.deposit_amount ?? null }); });
+  return list;
 }
+async function saveUnitSizes(list) {
+  await txPut('settings', { key: 'unit_sizes', value: list });
+  // Keep the older 10x10 / 10x25 keys in step (used by Initialize Units)
+  for (const [size, rk, dk] of [['10x10','price_10x10','dep_10x10'], ['10x25','price_10x25','dep_10x25']]) {
+    const e = list.find(x => x.size === size);
+    if (e && e.rate != null) await txPut('settings', { key: rk, value: String(e.rate) });
+    if (e && e.deposit != null) await txPut('settings', { key: dk, value: String(e.deposit) });
+  }
+  refreshSizeOptions(list);
+}
+function refreshSizeOptions(list) {
+  const dl = document.getElementById('unit-size-options');
+  if (dl) dl.innerHTML = list.map(x => `<option value="${szAttr(x.size)}"></option>`).join('');
+  const sel = document.getElementById('wl-unit-size');
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— Any Size —</option>' + list.map(x => `<option value="${szAttr(x.size)}">${escHtml(x.size)}</option>`).join('');
+    if (cur && !list.some(x => x.size === cur)) sel.add(new Option(cur, cur));
+    sel.value = cur;
+  }
+}
+async function renderUnitSizes() {
+  const tbody = document.getElementById('unit-sizes-tbody');
+  if (!tbody) return;
+  const list = await getUnitSizes();
+  const units = await txGetAll('units');
+  const counts = {}; units.forEach(u => counts[u.unit_size] = (counts[u.unit_size] || 0) + 1);
+  refreshSizeOptions(list);
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No sizes yet. Add one below.</td></tr>'; return; }
+  tbody.innerHTML = list.map((x, i) => `<tr>
+      <td><input type="text" class="form-control sz-input" value="${szAttr(x.size)}" aria-label="Size name" onchange="renameUnitSize(${i}, this)"></td>
+      <td class="num"><input type="number" class="form-control sz-input sz-money" min="0" step="0.01" placeholder="Set price" value="${x.rate ?? ''}" aria-label="Monthly rate for ${szAttr(x.size)}" onchange="updateUnitSizePrice(${i}, 'rate', this)"></td>
+      <td class="num"><input type="number" class="form-control sz-input sz-money" min="0" step="0.01" placeholder="0.00" value="${x.deposit ?? ''}" aria-label="Deposit for ${szAttr(x.size)}" onchange="updateUnitSizePrice(${i}, 'deposit', this)"></td>
+      <td class="num">${counts[x.size] || 0}</td>
+      <td><button class="btn btn-xs btn-danger" onclick="removeUnitSize(${i})" title="Remove this size"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button></td>
+    </tr>`).join('');
+}
+async function priceVacantUnitsOfSize(size, rate, deposit) {
+  const active = new Set((await txGetAll('rentals')).filter(r => r.status === 'active').map(r => r.unit_id));
+  let n = 0;
+  for (const u of await txGetAll('units')) {
+    if (u.unit_size !== size || active.has(u.unit_id)) continue;
+    let changed = false;
+    if (rate != null && u.monthly_rate !== rate) { u.monthly_rate = rate; changed = true; }
+    if (deposit != null && u.deposit_amount !== deposit) { u.deposit_amount = deposit; changed = true; }
+    if (changed) { await txPut('units', u); n++; }
+  }
+  if (n) { allUnits = await txGetAll('units'); if (currentPage === 'units') renderUnits(); }
+  return n;
+}
+async function updateUnitSizePrice(i, field, input) {
+  if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
+  const list = await getUnitSizes(); const x = list[i]; if (!x) return;
+  const raw = input.value.trim();
+  let val = raw === '' ? null : Math.round(parseFloat(raw) * 100) / 100;
+  if (val != null && (isNaN(val) || val < 0 || (field === 'rate' && val === 0))) {
+    toast(field === 'rate' ? 'Monthly rate must be more than $0.' : 'Deposit must be $0 or more.', 'error');
+    input.value = x[field] ?? ''; return;
+  }
+  if (x[field] === val) return;
+  x[field] = val;
+  await saveUnitSizes(list);
+  const n = val == null ? 0 : await priceVacantUnitsOfSize(x.size, field === 'rate' ? val : null, field === 'deposit' ? val : null);
+  toast(`${x.size} ${field === 'rate' ? 'monthly rate' : 'deposit'} ${val == null ? 'cleared' : 'set to $' + fmt(val)}${n ? ` (${n} empty unit${n === 1 ? '' : 's'} updated)` : ''}.`);
+}
+async function renameUnitSize(i, input) {
+  if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
+  const list = await getUnitSizes(); const x = list[i]; if (!x) return;
+  const name = input.value.trim();
+  if (!name) { toast('Size name cannot be blank.', 'error'); input.value = x.size; return; }
+  if (name === x.size) return;
+  if (list.some((y, k) => k !== i && y.size.toLowerCase() === name.toLowerCase())) { toast(`${name} is already in the list.`, 'error'); input.value = x.size; return; }
+  const old = x.size; x.size = name;
+  await saveUnitSizes(list);
+  let n = 0;
+  for (const u of await txGetAll('units')) if (u.unit_size === old) { u.unit_size = name; await txPut('units', u); n++; }
+  if (n) allUnits = await txGetAll('units');
+  toast(`Renamed ${old} to ${name}${n ? ` on ${n} unit${n === 1 ? '' : 's'}` : ''}.`);
+  await renderUnitSizes();
+}
+async function addUnitSize() {
+  if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
+  const size = document.getElementById('sz-new-size').value.trim();
+  const rRaw = document.getElementById('sz-new-rate').value.trim();
+  const dRaw = document.getElementById('sz-new-dep').value.trim();
+  const rate = rRaw === '' ? null : Math.round(parseFloat(rRaw) * 100) / 100;
+  const deposit = dRaw === '' ? null : Math.round(parseFloat(dRaw) * 100) / 100;
+  if (!size) { toast('Enter a size name.', 'error'); return; }
+  if (rate != null && (isNaN(rate) || rate <= 0)) { toast('Monthly rate must be more than $0.', 'error'); return; }
+  if (deposit != null && (isNaN(deposit) || deposit < 0)) { toast('Deposit must be $0 or more.', 'error'); return; }
+  const list = await getUnitSizes();
+  if (list.some(y => y.size.toLowerCase() === size.toLowerCase())) { toast(`${size} is already in the list.`, 'error'); return; }
+  list.push({ size, rate, deposit });
+  await saveUnitSizes(list);
+  ['sz-new-size','sz-new-rate','sz-new-dep'].forEach(id => document.getElementById(id).value = '');
+  toast(`${size} added.`);
+  await renderUnitSizes();
+}
+async function removeUnitSize(i) {
+  if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
+  const list = await getUnitSizes(); const x = list[i]; if (!x) return;
+  const n = (await txGetAll('units')).filter(u => u.unit_size === x.size).length;
+  confirmAction(`Remove ${x.size}?`, n ? `${n} unit${n === 1 ? ' is' : 's are'} this size. They stay as they are; the size just won't be offered in lists anymore.` : 'It will no longer be offered in the size lists.', async () => {
+    const fresh = await getUnitSizes();
+    await saveUnitSizes(fresh.filter(y => y.size !== x.size));
+    toast(`${x.size} removed.`);
+    await renderUnitSizes();
+  }, '🗑️');
+}
+async function savePricingSettings() { await renderUnitSizes(); toast('Unit pricing saves automatically.'); }
 
 async function applyPricingToAllUnits() {
   if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
-  const settingsAll = await txGetAll('settings');
-  const sMap = {};
-  settingsAll.forEach(s => sMap[s.key] = s.value);
-  const rate10x10 = parseFloat(sMap.price_10x10) || 65;
-  const dep10x10  = parseFloat(sMap.dep_10x10)   || 40;
-  const rate10x25 = parseFloat(sMap.price_10x25) || 130;
-  const dep10x25  = parseFloat(sMap.dep_10x25)   || 65;
-
-  const activeRentals = (await txGetAll('rentals')).filter(r => r.status === 'active');
-  const activeUnitIds = new Set(activeRentals.map(r => r.unit_id));
-  const units = await txGetAll('units');
+  const list = await getUnitSizes();
   let updated = 0;
-  for (const u of units) {
-    if (activeUnitIds.has(u.unit_id)) continue; // Skip active tenants
-    const rate = u.unit_size === '10x25' ? rate10x25 : rate10x10;
-    const dep  = u.unit_size === '10x25' ? dep10x25  : dep10x10;
-    if (u.monthly_rate !== rate || u.deposit_amount !== dep) {
-      u.monthly_rate = rate;
-      u.deposit_amount = dep;
-      await txPut('units', u);
-      updated++;
-    }
+  for (const x of list) {
+    if (x.rate == null && x.deposit == null) continue;
+    updated += await priceVacantUnitsOfSize(x.size, x.rate, x.deposit);
   }
   allUnits = await txGetAll('units');
   if (currentPage === 'units') renderUnits();
@@ -5643,6 +5727,7 @@ function renderWaitingList() {
 }
 
 function openWaitingListModal(wlId) {
+  getUnitSizes().then(list => { refreshSizeOptions(list); if (wlId) { const e = allWaitingList.find(x => x.wl_id === wlId); if (e) document.getElementById('wl-unit-size').value = e.preferred_size || ''; } });
   document.getElementById('wl-modal-title').textContent = wlId ? 'Edit Waiting List Entry' : 'Add to Waiting List';
   document.getElementById('wl-id').value = wlId || '';
   document.getElementById('wl-additional-phones').innerHTML = '';
