@@ -571,6 +571,10 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   margin-bottom: 16px;
 }
 .alert-info { background: var(--brand-tint); border-color: var(--brand-tint-2); border-left-color: var(--brand); color: #1E1B6B; }
+.note-remind-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-primary); cursor: pointer; margin: 0; }
+.note-remind-toggle .ic { width: 16px; height: 16px; color: var(--brand-ink); }
+.note-reminder-badge { border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 600; }
+.note-reminder-badge .ic { width: 12px; height: 12px; }
 .alert-success { background: #F0FDF4; border-color: #BBF7D0; border-left-color: var(--success); color: #14532D; }
 .alert-warning { background: #FFFBEB; border-color: #FDE68A; border-left-color: #D97706; color: #78350F; }
 .alert-danger { background: #FEF2F2; border-color: #FECACA; border-left-color: var(--danger); color: #7F1D1D; }
@@ -1997,6 +2001,13 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
         <label>Note *</label>
         <textarea class="form-control" id="note-text" placeholder="Enter your note here…" style="min-height:120px;"></textarea>
       </div>
+      <label class="note-remind-toggle"><input type="checkbox" id="note-remind-on" onchange="toggleNoteReminder()"> <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Add a reminder to the calendar</label>
+      <div id="note-remind-fields" style="display:none;margin-top:12px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group"><label for="note-remind-date">Remind on *</label><input type="date" class="form-control" id="note-remind-date"></div>
+          <div class="form-group"><label for="note-remind-time">Time (optional)</label><input type="time" class="form-control" id="note-remind-time"></div>
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-note')">Cancel</button>
@@ -3187,8 +3198,9 @@ async function renderProfileNotes() {
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
               <span class="icon-tile" style="width:32px;height:32px;">${typeIcons[n.note_type]||'<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>'}</span>
               <span style="font-weight:700;font-size:14px;">${capitalize(n.note_type?.replace('_',' '))||'Note'}</span>
+              ${n.reminder_event_id ? `<button type="button" class="badge badge-blue note-reminder-badge" onclick="openCalendarOn('${n.reminder_date}')" title="Open in the calendar"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Reminder ${fmtDate(n.reminder_date)}${n.reminder_time ? ' ' + n.reminder_time : ''}</button>` : ''}
               <span style="color:var(--text-muted);font-size:12px;margin-left:auto;">${fmtDateTime(n.created_at)}</span>
-              <button class="btn btn-xs btn-danger" onclick="confirmAction('Delete Note?','This note will be permanently removed.',()=>deleteNote(${n.note_id},${profileCustomer.customer_id}),'📝')">Delete</button>
+              <button class="btn btn-xs btn-danger" onclick="confirmAction('Delete Note?','${n.reminder_event_id ? 'This note and its calendar reminder will be permanently removed.' : 'This note will be permanently removed.'}',()=>deleteNote(${n.note_id},${profileCustomer.customer_id}),'📝')">Delete</button>
             </div>
             <p style="font-size:14px;color:var(--text-primary);margin:0;white-space:pre-wrap;">${escHtml(n.text)}</p>
           </div>
@@ -4349,9 +4361,10 @@ async function calSelectDay(dateStr) {
     html += `<div style="padding:6px 0;border-bottom:1px solid var(--border-light);display:flex;gap:8px;align-items:flex-start;">
       <span class="cal-dot ${ev.type==='reminder'?'cal-dot-reminder':ev.type==='task'?'cal-dot-task':'cal-dot-event'}" style="width:10px;height:10px;flex-shrink:0;margin-top:5px;"></span>
       <div style="flex:1;">
-        <div style="font-weight:600;${ev.completed?'text-decoration:line-through;opacity:0.5;':''}">${ev.title}${time}</div>
-        ${ev.notes ? `<div style="font-size:12px;color:var(--text-secondary);">${ev.notes}</div>` : ''}
-        <div style="display:flex;gap:6px;margin-top:4px;">
+        <div style="font-weight:600;${ev.completed?'text-decoration:line-through;opacity:0.5;':''}">${escHtml(ev.title)}${time}</div>
+        ${ev.notes ? `<div style="font-size:12px;color:var(--text-secondary);white-space:pre-wrap;">${escHtml(ev.notes)}</div>` : ''}
+        <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;">
+          ${ev.customer_id ? `<button class="btn btn-xs btn-secondary" onclick="navigate('customer-profile',${ev.customer_id})"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Open Customer</button>` : ''}
           <button class="btn btn-xs btn-ghost" onclick="toggleEventDone(${ev.event_id})">${ev.completed?'<svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo':'<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Done'}</button>
           <button class="btn btn-xs btn-ghost btn-icon" onclick="editCalendarEvent(${ev.event_id})" title="Edit event" aria-label="Edit event"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
           <button class="btn btn-xs btn-danger btn-icon" onclick="deleteCalendarEvent(${ev.event_id})" title="Delete event" aria-label="Delete event"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
@@ -4391,8 +4404,8 @@ function renderCalendarUpcoming() {
     const dateLabel = it.date.toLocaleDateString('en-US',{month:'short',day:'numeric'});
     return `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-light);align-items:flex-start;">
       <span class="cal-dot ${dotCls}" style="width:8px;height:8px;flex-shrink:0;margin-top:5px;"></span>
-      <div><div style="font-weight:600;font-size:13px;">${it.label}</div>
-      <div style="font-size:11px;color:var(--text-secondary);">${dateLabel}${it.sub?' · '+it.sub:''}</div></div>
+      <div><div style="font-weight:600;font-size:13px;">${escHtml(it.label)}</div>
+      <div style="font-size:11px;color:var(--text-secondary);">${dateLabel}${it.sub?' · '+escHtml(it.sub.length > 80 ? it.sub.slice(0,80)+'…' : it.sub):''}</div></div>
     </div>`;
   }).join('');
 }
@@ -4448,8 +4461,8 @@ async function updateNotifBadge() {
         : items.map(it => `<div class="notif-item">
             <div class="notif-item-icon">${it.icon}</div>
             <div class="notif-item-body">
-              <div class="notif-item-title">${it.title}</div>
-              <div class="notif-item-sub">${it.date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}${it.sub?' · '+it.sub:''}</div>
+              <div class="notif-item-title">${escHtml(it.title)}</div>
+              <div class="notif-item-sub">${it.date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}${it.sub?' · '+escHtml(it.sub.length > 80 ? it.sub.slice(0,80)+'…' : it.sub):''}</div>
             </div>
           </div>`).join('');
     }
@@ -4476,6 +4489,14 @@ document.addEventListener('click', e => {
     if (p) p.style.display = 'none';
   }
 });
+
+async function openCalendarOn(dateStr) {
+  if (!dateStr) return;
+  const [y, m] = dateStr.split('-').map(Number);
+  calYear = y; calMonth = m - 1;
+  navigate('calendar');
+  setTimeout(() => { renderCalendar(); calSelectDay(dateStr); }, 300);
+}
 
 function openAddEventModal(dateStr) {
   document.getElementById('cev-id').value = '';
@@ -4519,7 +4540,15 @@ async function saveCalendarEvent() {
   };
   if (idVal) {
     obj.event_id = parseInt(idVal);
+    const prev = allCalEvents.find(e => e.event_id === obj.event_id) || {};
+    if (prev.customer_id) obj.customer_id = prev.customer_id;
+    if (prev.note_id) obj.note_id = prev.note_id;
+    if (prev.created_at) obj.created_at = prev.created_at;
+    obj.completed = !!prev.completed;
     await txPut('calendar_events', obj);
+    if (prev.note_id) {
+      try { const n = await txGet('notes', prev.note_id); if (n) { n.reminder_date = obj.date; n.reminder_time = obj.time; await txPut('notes', n); } } catch(e) {}
+    }
   } else {
     await txAdd('calendar_events', obj);
   }
@@ -4533,6 +4562,10 @@ async function saveCalendarEvent() {
 }
 
 async function deleteCalendarEvent(eventId) {
+  const ev = allCalEvents.find(e => e.event_id === eventId);
+  if (ev && ev.note_id) {
+    try { const n = await txGet('notes', ev.note_id); if (n) { delete n.reminder_event_id; delete n.reminder_date; delete n.reminder_time; await txPut('notes', n); } } catch(e) {}
+  }
   await txDelete('calendar_events', eventId);
   allCalEvents = allCalEvents.filter(e => e.event_id !== eventId);
   toast('Event deleted.', 'error');
@@ -5320,7 +5353,18 @@ function openNoteModal(customerId) {
   document.getElementById('note-customer-id').value = customerId;
   document.getElementById('note-text').value = '';
   document.getElementById('note-type').value = 'general';
+  document.getElementById('note-remind-on').checked = false;
+  document.getElementById('note-remind-date').value = '';
+  document.getElementById('note-remind-time').value = '';
+  toggleNoteReminder();
   openModal('modal-note');
+}
+
+function toggleNoteReminder() {
+  const on = document.getElementById('note-remind-on').checked;
+  document.getElementById('note-remind-fields').style.display = on ? '' : 'none';
+  const d = document.getElementById('note-remind-date');
+  if (on && !d.value) { const t = new Date(); t.setDate(t.getDate() + 1); d.value = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
 }
 
 async function saveNote() {
@@ -5328,10 +5372,29 @@ async function saveNote() {
   const type = document.getElementById('note-type').value;
   const text = document.getElementById('note-text').value.trim();
   if (!text) { toast('Note text is required.', 'error'); return; }
-  await txAdd('notes', { customer_id: customerId, note_type: type, text, created_at: Date.now() });
+  const remindOn = document.getElementById('note-remind-on').checked;
+  const remindDate = document.getElementById('note-remind-date').value;
+  const remindTime = document.getElementById('note-remind-time').value || '';
+  if (remindOn && !remindDate) { toast('Pick a date for the reminder.', 'error'); document.getElementById('note-remind-date').focus(); return; }
+  const noteObj = { customer_id: customerId, note_type: type, text, created_at: Date.now() };
+  const noteId = await txAdd('notes', noteObj);
+  if (remindOn) {
+    const c = await txGet('customers', customerId);
+    const who = c ? `${c.first_name} ${c.last_name}` : 'Customer';
+    const short = text.replace(/\s+/g, ' ').slice(0, 60) + (text.length > 60 ? '…' : '');
+    const eventId = await txAdd('calendar_events', {
+      title: `${who}: ${short}`, date: remindDate, time: remindTime, type: 'reminder',
+      reminder_days_before: 0, notes: text, completed: false, created_at: new Date().toISOString(),
+      customer_id: customerId, note_id: noteId
+    });
+    await txPut('notes', { ...noteObj, note_id: noteId, reminder_event_id: eventId, reminder_date: remindDate, reminder_time: remindTime });
+    allCalEvents = await txGetAll('calendar_events');
+    await logActivity(customerId, `Calendar reminder set for ${fmtDate(remindDate)}${remindTime ? ' at ' + remindTime : ''}.`);
+    updateNotifBadge();
+  }
   const typeIcons = { general:'📋', call:'📞', payment:'💵', complaint:'⚠️', notice:'📬', other:'📝' };
   await logActivity(customerId, `Note added: ${typeIcons[type]||'📝'} ${capitalize(type?.replace('_',' '))}`);
-  toast('Note added.');
+  toast(remindOn ? `Note added with a reminder on ${fmtDate(remindDate)}.` : 'Note added.');
   closeModal('modal-note');
   if (currentPage === 'customer-profile') {
     allPayments = await txGetAll('payments');
@@ -5340,6 +5403,10 @@ async function saveNote() {
 }
 
 async function deleteNote(noteId, customerId) {
+  const n = await txGet('notes', noteId);
+  if (n && n.reminder_event_id) {
+    try { await txDelete('calendar_events', n.reminder_event_id); allCalEvents = await txGetAll('calendar_events'); updateNotifBadge(); } catch(e) {}
+  }
   await txDelete('notes', noteId);
   toast('Note deleted.');
   renderProfileNotes();
