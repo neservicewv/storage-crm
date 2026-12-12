@@ -3290,6 +3290,8 @@ function describeActivity(l) {
     const why = r[2] === '1' ? 'Rent was not paid by the end of the grace period' : r[2] === '2' ? 'Rent is 1 month past due' : 'Rent is 2 months past due';
     return D('money', 'i-alert', 'orange', `$${fmt(parseFloat(r[1]))} late fee charged`, `${why} (${month} rent)`);
   }
+  if ((r = m(/^\$([\d,.]+) late fee charged automatically on Unit #(\S+): rent due (.+?) was not paid within the (\d+)-day grace period\.?$/))) return D('money', 'i-alert', 'orange', `$${r[1]} late fee charged`, `Unit #${r[2]} · Rent due ${r[3]} wasn't paid within the ${r[4]}-day grace period`);
+  if ((r = m(/^\$([\d,.]+) late fee waived on Unit #(\S+?) by (.+?)\.?$/))) return D('money', 'i-check-circle', 'green', `$${r[1]} late fee waived`, `Unit #${r[2]}`);
   if ((r = m(/^\$([\d,.]+) late fee added to Unit #(\S+?) by (.+?)\.?$/))) return D('money', 'i-alert', 'orange', `$${r[1]} late fee added`, `Unit #${r[2]}`);
   if ((r = m(/^Balance for Unit #(\S+) changed from (-?\$[\d,.]+|\$-?[\d,.]+) to (-?\$[\d,.]+|\$-?[\d,.]+) by ([^:.]+)(?:: (.*)|\.)?$/))) return D('money', 'i-wallet', 'blue', `Balance changed from ${r[2]} to ${r[3]}`, `Unit #${r[1]}${r[5] ? ' · ' + r[5] : ''}`);
   if ((r = m(/EVICTION REVIEW FLAG set — (\d+) consecutive months/i))) return D('alert', 'i-flag', 'red', 'Flagged for eviction review', `${r[1]} months in a row without a rent payment`);
