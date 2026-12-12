@@ -6464,6 +6464,54 @@ async function saveEditBalance() {
   }
 }
 
+// =================== BACK BUTTON CLOSES POP-UPS ========================
+// While a pop-up (modal), the confirm box or the phone menu is open, one extra browser
+// history entry is kept. Pressing Back (phone back button / browser Back) then closes the
+// top pop-up instead of leaving the CRM. Closing a pop-up normally removes that entry again.
+(function () {
+  const stack = [];          // open layers, oldest first
+  let guard = false;         // our extra history entry is in place
+  let skipPop = 0;           // popstates caused by our own history.back()
+  let fromBack = false;      // a close that came from the Back button
+  const isOpen = el => el.id === 'sidebar' ? el.classList.contains('mobile-open') : el.classList.contains('open');
+  const layers = () => [...document.querySelectorAll('.modal-overlay'), document.getElementById('confirm-overlay'), document.getElementById('sidebar')].filter(Boolean);
+  function sync() {
+    const openNow = layers().filter(isOpen).map(el => el.id);
+    for (let i = stack.length - 1; i >= 0; i--) if (!openNow.includes(stack[i])) stack.splice(i, 1);
+    openNow.forEach(id => { if (!stack.includes(id)) stack.push(id); });
+    if (stack.length && !guard) {
+      history.pushState({ crmPopup: true }, '');
+      guard = true;
+    } else if (!stack.length && guard && !fromBack) {
+      // Closed with X / Cancel / Save: drop our entry, unless another pop-up opens right away
+      setTimeout(() => {
+        if (!stack.length && guard) { guard = false; skipPop++; history.back(); }
+      }, 60);
+    }
+  }
+  function closeTop() {
+    const id = stack[stack.length - 1];
+    if (!id) return;
+    if (id === 'confirm-overlay') closeConfirm();
+    else if (id === 'sidebar') closeMobileMenu();
+    else {
+      if (id === 'modal-new-customer' && typeof stopDLCamera === 'function') stopDLCamera();
+      closeModal(id);
+    }
+  }
+  window.addEventListener('popstate', () => {
+    if (skipPop > 0) { skipPop--; return; }
+    if (!guard) return;      // no pop-up open: normal browser Back
+    guard = false;
+    fromBack = true;
+    closeTop();
+    sync();              // re-adds the entry if another pop-up is still open underneath
+    fromBack = false;
+  });
+  const obs = new MutationObserver(sync);
+  layers().forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+})();
+
 // =================== KEYBOARD ACCESS (presentation only) ========================
 // Clickable non-button elements (nav items, filter chips, unit tiles, KPI cards,
 // table links, calendar days) become focusable and respond to Enter / Space.
