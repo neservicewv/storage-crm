@@ -1062,6 +1062,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   .login-card > .login-footer { grid-column: 1 / -1; text-align: center; margin-top: 6px; }
   .login-form .form-group { margin-bottom: 6px; }
 }
+.balance-edit-hint { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--brand-ink); text-transform: none; letter-spacing: 0; opacity: .8; }
+.balance-edit-hint .ic { width: 12px; height: 12px; }
+.balance-edit-card:hover { box-shadow: 0 0 0 2px var(--brand-tint-2), var(--shadow-sm, 0 1px 2px rgba(0,0,0,.06)); }
+.balance-edit-card:hover .balance-edit-hint { opacity: 1; }
+.balance-edit-link { background: none; border: none; padding: 2px 4px; margin: -2px 0 0; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; }
+.balance-edit-link .ic { width: 14px; height: 14px; color: var(--brand-ink); opacity: .7; }
+.balance-edit-link:hover { background: var(--brand-tint); }
+.balance-edit-link:hover .ic { opacity: 1; }
 </style>
 </head>
 <body>
@@ -2228,6 +2236,29 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   </div>
 </div>
 
+<!-- EDIT BALANCE MODAL -->
+<div class="modal-overlay" id="modal-edit-balance">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Edit Balance</span>
+      <button class="modal-close" aria-label="Close" onclick="closeModal('modal-edit-balance')"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="eb-customer-id">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">Enter what the customer owes now. Use a negative amount for a credit. The change is saved in the activity log.</p>
+      <div id="eb-rows"></div>
+      <div class="form-group">
+        <label for="eb-reason">Reason (optional)</label>
+        <textarea class="form-control" id="eb-reason" placeholder="e.g. Waived one month, corrected old balance…" style="min-height:72px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-edit-balance')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditBalance()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Balance</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD/EDIT CALENDAR EVENT MODAL -->
 <div class="modal-overlay" id="modal-cal-event">
   <div class="modal modal-sm">
@@ -2921,8 +2952,8 @@ async function loadCustomerProfile(customerId) {
     </div>
     <!-- Summary Strip -->
     <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
-      <div class="kpi-card" style="--kpi-color:${totalBalance > 0 ? 'var(--status-late-11)' : 'var(--green)'};flex:1;min-width:140px;cursor:default;">
-        <div class="kpi-label">Balance</div>
+      <div class="kpi-card balance-edit-card" ${activeRentals.length ? `onclick="openEditBalanceModal(${customerId})" title="Click to edit the balance" aria-label="Balance, click to edit"` : ''} style="--kpi-color:${totalBalance > 0 ? 'var(--status-late-11)' : 'var(--green)'};flex:1;min-width:140px;${activeRentals.length ? 'cursor:pointer;' : 'cursor:default;'}">
+        <div class="kpi-label">Balance${activeRentals.length ? ' <span class="balance-edit-hint"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Edit</span>' : ''}</div>
         <div class="kpi-value" style="font-size:24px;color:${totalBalance > 0 ? 'var(--danger-ink)' : 'var(--green)'};">$${fmt(Math.abs(totalBalance))}</div>
         <div class="kpi-sub">${totalBalance > 0 ? 'Amount owed' : totalBalance < 0 ? 'Credit' : 'Current'}</div>
       </div>
@@ -3051,7 +3082,7 @@ async function renderProfileOverview() {
               <div><strong>Move-In Date:</strong> ${r.move_in_date ? fmtDate(r.move_in_date) : '—'}</div>
               <div><strong>Next Due:</strong> ${r.next_due_date ? fmtDate(r.next_due_date) : '—'}${daysLate > 0 ? ` <span class="badge badge-red">${daysLate}d late</span>` : daysLate === 0 ? ' <span class="badge badge-yellow">Due today</span>' : ''}</div>
               <div style="grid-column:1/-1;padding-top:6px;border-top:1px solid var(--border-light);">
-                <strong>Current Balance:</strong> <span style="font-size:16px;font-weight:700;color:${balance > 0 ? 'var(--status-late-11)' : 'var(--green)'};">$${fmt(Math.abs(balance))} ${balance > 0 ? 'owed' : balance < 0 ? '(credit)' : '(current)'}</span>
+                <strong>Current Balance:</strong> <button type="button" class="balance-edit-link" onclick="openEditBalanceModal(${r.customer_id}, ${r.rental_id})" title="Click to edit the balance" style="color:${balance > 0 ? 'var(--status-late-11)' : 'var(--green)'};">$${fmt(Math.abs(balance))} ${balance > 0 ? 'owed' : balance < 0 ? '(credit)' : '(current)'}<svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
               </div>
             </div>
           </div>`;
@@ -3089,6 +3120,9 @@ async function renderProfilePayments() {
   totalLateFees = payments.filter(p => p.payment_type === 'late_fee').reduce((s,p)=>s+p.amount,0);
   // Late fees added by staff from the customer profile (stored on the rental, already in its balance)
   profileRentals.filter(r=>r.status==='active').forEach(r => (r.manual_late_fees||[]).forEach(f => { totalLateFees += f.amount || 0; }));
+  // Manual balance edits made from the customer profile
+  let balanceAdjust = 0;
+  profileRentals.filter(r=>r.status==='active').forEach(r => (r.balance_adjustments||[]).forEach(a => { balanceAdjust += a.delta || 0; }));
   const rentPayments = payments.filter(p => ['rent','other'].includes(p.payment_type)).reduce((s,p)=>s+p.amount,0);
   const activeRentals = rentals.filter(r => r.status === 'active');
   let totalBalance = 0;
@@ -3115,6 +3149,10 @@ async function renderProfilePayments() {
         ${totalLateFees > 0 ? `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);">
           <span style="color:var(--status-late-11);">Late Fees</span>
           <strong style="color:var(--status-late-11);">+$${fmt(totalLateFees)}</strong>
+        </div>` : ''}
+        ${Math.abs(balanceAdjust) >= 0.005 ? `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);">
+          <span>Balance Adjustments</span>
+          <strong>${balanceAdjust > 0 ? '+' : '−'}$${fmt(Math.abs(balanceAdjust))}</strong>
         </div>` : ''}
         <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);">
           <span style="color:var(--green-dark);">Payments Received</span>
@@ -5959,6 +5997,60 @@ async function addManualLateFee(rentalId) {
     toast(`$${fmt(fee)} late fee added.`);
     loadCustomerProfile(r.customer_id);
   }, '⚠️', 'Add Late Fee', 'btn-primary');
+}
+
+// =================== EDIT BALANCE ========================
+async function openEditBalanceModal(customerId, rentalId) {
+  const rentals = (await txGetAll('rentals')).filter(r => r.customer_id === customerId && r.status === 'active' && (!rentalId || r.rental_id === rentalId));
+  if (!rentals.length) { toast('This customer has no active rental to edit.', 'error'); return; }
+  const payments = await txGetAll('payments');
+  const units = await txGetAll('units');
+  document.getElementById('eb-customer-id').value = customerId;
+  document.getElementById('eb-reason').value = '';
+  document.getElementById('eb-rows').innerHTML = rentals.map(r => {
+    const bal = computeRentalBalance(r, payments.filter(p => p.rental_id === r.rental_id));
+    const u = units.find(x => x.unit_id === r.unit_id);
+    return `<div class="form-group">
+      <label for="eb-amt-${r.rental_id}">${rentals.length > 1 || rentalId ? `Unit #${escHtml(String(u?.unit_number ?? '?'))} balance ($)` : 'Balance ($)'}</label>
+      <input type="number" class="form-control eb-amt" id="eb-amt-${r.rental_id}" data-rental="${r.rental_id}" data-current="${bal}" value="${bal.toFixed(2)}" step="0.01">
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Now: $${fmt(Math.abs(bal))} ${bal > 0 ? 'owed' : bal < 0 ? 'credit' : '(current)'}</div>
+    </div>`;
+  }).join('');
+  openModal('modal-edit-balance');
+  setTimeout(() => { const f = document.querySelector('#eb-rows .eb-amt'); if (f) { f.focus(); f.select(); } }, 50);
+}
+
+async function saveEditBalance() {
+  const customerId = parseInt(document.getElementById('eb-customer-id').value);
+  const reason = document.getElementById('eb-reason').value.trim();
+  const inputs = [...document.querySelectorAll('#eb-rows .eb-amt')];
+  for (const inp of inputs) {
+    if (inp.value.trim() === '' || isNaN(parseFloat(inp.value))) { toast('Enter an amount for each balance (0 if nothing is owed).', 'error'); inp.focus(); return; }
+  }
+  let changed = 0;
+  for (const inp of inputs) {
+    const rentalId = parseInt(inp.dataset.rental);
+    const r = await txGet('rentals', rentalId);
+    if (!r) continue;
+    const payments = (await txGetAll('payments')).filter(p => p.rental_id === rentalId);
+    const from = computeRentalBalance(r, payments);
+    const to = Math.round(parseFloat(inp.value) * 100) / 100;
+    const delta = Math.round((to - from) * 100) / 100;
+    if (Math.abs(delta) < 0.005) continue;
+    r.current_balance = parseFloat(((parseFloat(r.current_balance) || 0) + delta).toFixed(2));
+    r.balance_adjustments = r.balance_adjustments || [];
+    r.balance_adjustments.push({ from, to, delta, reason, date: new Date().toISOString().slice(0,10), actor: currentUser?.name || 'Staff', timestamp: Date.now() });
+    await txPut('rentals', r);
+    const u = await txGet('units', r.unit_id);
+    await logActivity(r.customer_id, `Balance for Unit #${u?.unit_number ?? '?'} changed from ${from < 0 ? '-' : ''}$${fmt(Math.abs(from))} to ${to < 0 ? '-' : ''}$${fmt(Math.abs(to))} by ${currentUser?.name || 'Staff'}${reason ? ': ' + reason : '.'}`);
+    changed++;
+  }
+  closeModal('modal-edit-balance');
+  toast(changed ? 'Balance updated.' : 'No change to the balance.');
+  if (changed) {
+    allRentals = await txGetAll('rentals');
+    if (currentPage === 'customer-profile') loadCustomerProfile(customerId);
+  }
 }
 
 // =================== KEYBOARD ACCESS (presentation only) ========================
