@@ -1724,7 +1724,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 <div class="modal-overlay" id="modal-new-customer">
   <div class="modal">
     <div class="modal-header">
-      <span class="modal-title">New Customer</span>
+      <span class="modal-title" id="nc-modal-title">New Customer</span>
       <button class="modal-close" aria-label="Close" onclick="closeModal('modal-new-customer')"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body">
@@ -4527,6 +4527,20 @@ async function saveNewCustomer() {
   if (custSearch) custSearch.value = '';
   allCustomers = await txGetAll('customers');
   loadCustomers();
+  if (wlConvertId) {
+    const wlId = wlConvertId;
+    wlConvertId = null;
+    const entry = await txGet('waiting_list', wlId);
+    if (entry) {
+      entry.customer_id = customerId;
+      entry.converted_at = Date.now();
+      entry.updated_at = Date.now();
+      await txPut('waiting_list', entry);
+      await logActivity(customerId, 'Converted from the waiting list.');
+      await loadWaitingList();
+    }
+    await openRentalWizard(customerId, null, { wlId });
+  }
 }
 
 async function openEditCustomerModal(customerId) {
@@ -4577,13 +4591,22 @@ async function saveEditCustomer() {
 let wizardState = {};
 let wizardStep = 1;
 
-async function openRentalWizard(customerId, unitId) {
+async function openRentalWizard(customerId, unitId, opts) {
   // Feature 4: If a unit is pre-selected, skip step 1 and go directly to step 2
   const startStep = unitId ? 2 : 1;
   wizardState = { customerId, unitId, step: startStep };
+  if (opts && opts.wlId) wizardState.wlId = opts.wlId;
   wizardStep = startStep;
   allUnits = await txGetAll('units');
   allCustomers = await txGetAll('customers');
+  if (customerId) {
+    const c = allCustomers.find(x => x.customer_id === customerId);
+    if (c) wizardState.customerName = `${c.first_name} ${c.last_name}`;
+  }
+  if (wizardState.wlId) {
+    const wl = await txGet('waiting_list', wizardState.wlId);
+    wizardState.wlPreferredSize = wl?.preferred_size || '';
+  }
   updateWizardUI();
   openModal('modal-rental');
 }
@@ -4624,6 +4647,7 @@ function renderWizardStep1(body, footer) {
   const available = allUnits.filter(u => u.status === 'available');
   body.innerHTML = `
     <h3 style="margin-bottom:16px;">Step 1: Select a Unit</h3>
+    ${wizardState.wlId ? `<div class="alert alert-info" style="margin-bottom:16px;">Moving in <strong>${escHtml(wizardState.customerName||'')}</strong> from the waiting list.${wizardState.wlPreferredSize ? ` Preferred size: <strong>${escHtml(wizardState.wlPreferredSize)}</strong>.` : ''}</div>` : ''}
     ${available.length === 0
       ? '<div class="alert alert-warning">No available units at this time. Please make a unit available in Unit Management first.</div>'
       : `<div class="unit-grid">${available.map(u => `
@@ -5037,6 +5061,19 @@ async function confirmRental() {
       timestamp: Date.now(),
       actor: currentUser?.name || 'Staff'
     }); } catch(e) { /* non-fatal */ }
+    // Waiting list conversion: mark the entry as moved in
+    if (wizardState.wlId) {
+      try {
+        const wl = await txGet('waiting_list', wizardState.wlId);
+        if (wl) {
+          wl.status = 'moved_in';
+          wl.customer_id = customerId;
+          wl.updated_at = Date.now();
+          await txPut('waiting_list', wl);
+          await loadWaitingList();
+        }
+      } catch(e) { /* non-fatal */ }
+    }
     closeModal('modal-rental');
     toast(`Rental created for Unit #${unit.unit_number}! Redirecting to customer profile…`);
     allCustomers = await txGetAll('customers');
@@ -5516,7 +5553,30 @@ function openNewCustomerModal() {
   document.getElementById('nc-notes').value = '';
   document.getElementById('nc-additional-phones').innerHTML = '';
   clearDLPhoto();
+  wlConvertId = null;
+  document.getElementById('nc-modal-title').textContent = 'New Customer';
   openModal('modal-new-customer');
+}
+
+// Waiting list -> customer -> move-in
+let wlConvertId = null;
+async function convertWLEntry(wlId) {
+  const entry = allWaitingList.find(e => e.wl_id === wlId) || await txGet('waiting_list', wlId);
+  if (!entry) return;
+  // Already converted earlier (e.g. the move-in was cancelled): go straight to the move-in
+  if (entry.customer_id && await txGet('customers', entry.customer_id)) {
+    await openRentalWizard(entry.customer_id, null, { wlId });
+    return;
+  }
+  openNewCustomerModal();
+  wlConvertId = wlId;
+  document.getElementById('nc-modal-title').textContent = 'Convert to Customer';
+  document.getElementById('nc-first').value = entry.first_name || '';
+  document.getElementById('nc-last').value = entry.last_name || '';
+  document.getElementById('nc-phone').value = entry.phone || '';
+  document.getElementById('nc-email').value = entry.email || '';
+  document.getElementById('nc-notes').value = entry.notes || '';
+  (entry.additional_phones || []).forEach(ph => addPhoneField('nc-additional-phones', ph));
 }
 
 // =================== WAITING LIST (Feature 7) ========================
@@ -5573,6 +5633,7 @@ function renderWaitingList() {
       <td style="max-width:200px;white-space:normal;font-size:12px;">${escHtml(e.notes||'')}</td>
       <td>
         <div class="row-actions" style="flex-wrap:nowrap;">
+          ${e.status !== 'moved_in' ? `<button class="btn btn-xs btn-primary" onclick="convertWLEntry(${e.wl_id})" title="Create a customer from this entry and start a move-in"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>${e.customer_id ? 'Start Move-In' : 'Convert to Customer'}</button>` : ''}
           <button class="btn btn-xs btn-secondary btn-icon" onclick="openWaitingListModal(${e.wl_id})" title="Edit entry" aria-label="Edit entry"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
           <button class="btn btn-xs btn-danger btn-icon" onclick="deleteWLEntry(${e.wl_id})" title="Delete entry" aria-label="Delete entry"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
         </div>
@@ -5626,7 +5687,13 @@ async function saveWaitingListEntry() {
     notes: document.getElementById('wl-notes').value.trim(),
     updated_at: Date.now()
   };
-  if (id) { obj.wl_id = parseInt(id); await txPut('waiting_list', obj); toast('Entry updated.'); }
+  if (id) {
+    obj.wl_id = parseInt(id);
+    const prev = allWaitingList.find(e => e.wl_id === obj.wl_id) || {};
+    if (prev.customer_id) { obj.customer_id = prev.customer_id; obj.converted_at = prev.converted_at; }
+    if (prev.created_at) obj.created_at = prev.created_at;
+    await txPut('waiting_list', obj); toast('Entry updated.');
+  }
   else { obj.created_at = Date.now(); await txAdd('waiting_list', obj); toast(`${first} ${last} added to waiting list.`); }
   closeModal('modal-waitinglist');
   await loadWaitingList();
