@@ -314,6 +314,36 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .activity-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .activity-actor { color: var(--text-secondary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Activity list (plain-language) */
+.act-list { padding-top: 4px; padding-bottom: 4px; }
+.act-day + .act-day { margin-top: 10px; }
+.act-day-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; padding: 10px 0 4px; }
+.act-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
+.act-day .act-row:last-child, .act-compact .act-row:last-child, .act-compact .act-link:last-child .act-row { border-bottom: none; }
+.act-icon { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--act-bg, #EEF2F7); color: var(--act-fg, #475569); }
+.act-icon .ic { width: 17px; height: 17px; }
+.act-green { --act-bg: #DCFCE7; --act-fg: #15803D; }
+.act-blue { --act-bg: var(--brand-tint); --act-fg: var(--brand-ink); }
+.act-orange { --act-bg: #FFEDD5; --act-fg: #C2410C; }
+.act-red { --act-bg: #FEE2E2; --act-fg: #B91C1C; }
+.act-purple { --act-bg: #F3E8FF; --act-fg: #7E22CE; }
+.act-navy { --act-bg: #E0E7FF; --act-fg: var(--navy); }
+.act-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.act-who { color: var(--text-secondary); font-weight: 600; }
+.act-detail { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.act-meta { font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.act-actor { color: var(--text-muted); }
+.act-count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 9px; background: rgba(10,23,78,.08); font-size: 11px; text-align: center; }
+.filter-chip.active .act-count { background: rgba(255,255,255,.25); }
+.act-link { display: block; text-decoration: none !important; border-radius: 8px; }
+.act-link:hover { background: var(--bg-subtle, #F8FAFC); }
+.act-compact .act-row { padding: 8px 0; }
+@media (max-width: 768px) {
+  .act-row { grid-template-columns: 30px 1fr; gap: 10px; }
+  .act-icon { width: 30px; height: 30px; }
+  .act-meta { grid-column: 2; flex-direction: row; justify-content: flex-start; text-align: left; gap: 6px; }
+}
+
 /* =================== KPI CARDS =================== */
 .kpi-grid {
   display: grid;
@@ -2685,18 +2715,17 @@ async function loadDashboard() {
 
   // Recent activity
   const logs = await txGetAll('activity_log');
-  logs.sort((a,b) => b.timestamp - a.timestamp);
+  logs.sort((a,b) => activityFields(b).ts - activityFields(a).ts);
   const actEl = document.getElementById('recent-activity-list');
   if (logs.length === 0) {
     actEl.innerHTML = '<div class="empty-state" style="padding:24px;"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></div><p>No recent activity.</p></div>';
   } else {
-    actEl.innerHTML = logs.slice(0, 15).map(l => `
-      <div class="activity-item">
-        <span class="activity-time">${fmtDateTime(l.timestamp)}</span>
-        <span class="activity-actor">${l.actor||'System'}</span>
-        <span>${l.message}</span>
-      </div>
-    `).join('');
+    const custs = await txGetAll('customers');
+    actEl.innerHTML = '<div class="act-list act-compact">' + logs.slice(0, 15).map(l => {
+      const c = custs.find(x => x.customer_id === l.customer_id);
+      const row = activityRowHtml(l, { withDate: true, customerName: c ? `${c.first_name} ${c.last_name}: ` : '' });
+      return c ? `<div class="table-link act-link" onclick="navigate('customer-profile',${c.customer_id})">${row}</div>` : row;
+    }).join('') + '</div>';
   }
 }
 
@@ -3238,18 +3267,99 @@ async function renderProfileDocuments() {
 
 async function renderProfileActivity() {
   const logs = await txGetByIndex('activity_log', 'customer_id', profileCustomer.customer_id);
-  logs.sort((a,b) => b.timestamp - a.timestamp);
+  logs.sort((a,b) => activityFields(b).ts - activityFields(a).ts);
   const el = document.getElementById('profile-tab-activity');
-  el.innerHTML = logs.length === 0
-    ? '<div class="empty-state"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></div><h3>No activity yet</h3></div>'
-    : '<div class="card"><div class="card-body" style="padding-top:6px;padding-bottom:6px;">' + logs.map(l => `
-      <div class="activity-item">
-        <span class="activity-time">${fmtDateTime(l.timestamp)}</span>
-        <span class="activity-actor">${l.actor||'System'}</span>
-        <span>${l.message}</span>
-      </div>
-    `).join('') + '</div></div>';
+  if (logs.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></div><h3>No activity yet</h3><p>Payments, move-ins, fees and notes for this customer will show here.</p></div>';
+    return;
+  }
+  if (profileActivityFor !== profileCustomer.customer_id) { profileActivityFor = profileCustomer.customer_id; profileActivityFilter = 'all'; }
+  const counts = {}; logs.forEach(l => { const c = describeActivity(l).cat; counts[c] = (counts[c] || 0) + 1; });
+  const shown = profileActivityFilter === 'all' ? logs : logs.filter(l => describeActivity(l).cat === profileActivityFilter);
+  const chips = ACTIVITY_CATS.filter(([k]) => k === 'all' || counts[k]).map(([k, label]) =>
+    `<span class="filter-chip ${profileActivityFilter === k ? 'active' : ''}" onclick="setProfileActivityFilter('${k}')">${label}${k !== 'all' ? ` <span class="act-count">${counts[k]}</span>` : ''}</span>`).join('');
+  let html = '', lastDay = '';
+  shown.forEach(l => {
+    const ts = activityFields(l).ts; const day = ts ? activityDayLabel(ts) : 'Earlier';
+    if (day !== lastDay) { html += `${lastDay ? '</div>' : ''}<div class="act-day"><div class="act-day-label">${day}</div>`; lastDay = day; }
+    html += activityRowHtml(l);
+  });
+  if (lastDay) html += '</div>';
+  el.innerHTML = `<div class="filter-bar" style="margin-bottom:14px;">${chips}</div>
+    <div class="card"><div class="card-body act-list">${html || '<p style="color:var(--text-muted);margin:0;">Nothing of this kind yet.</p>'}</div></div>`;
 }
+
+// =================== ACTIVITY (plain-language display) ========================
+// Turns stored activity messages (old and new) into a short title + detail for display.
+// Stored records are not changed.
+function activityFields(l) {
+  const ts = l.timestamp || (l.created_at ? Date.parse(l.created_at) : 0) || 0;
+  const msg = String(l.message || l.description || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
+  const actor = l.actor || l.created_by || '';
+  return { ts, msg, actor };
+}
+function describeActivity(l) {
+  const { msg } = activityFields(l);
+  const m = (re) => msg.match(re);
+  let r;
+  const D = (cat, icon, tone, title, detail) => ({ cat, icon, tone, title, detail: detail || '' });
+  if (l.type === 'rent_change' || (r = m(/^Monthly rate changed from \$([\d,.]+) to \$([\d,.]+)\/mo(?: — (.*))?$/))) {
+    r = r || m(/from \$([\d,.]+) to \$([\d,.]+)\/mo(?: — (.*))?/) || [];
+    return D('rental', 'i-edit', 'blue', `Monthly rent changed${r[1] ? ` from $${r[1]} to $${r[2]}` : ''}`, r[3] || '');
+  }
+  if ((r = m(/^Payment recorded: \$([\d,.]+) \(([^,]+), ([^)]+)\)/))) {
+    const kind = r[2].trim().toLowerCase();
+    const what = kind === 'rent' ? 'rent' : kind === 'deposit' ? 'deposit' : kind === 'late fee' ? 'late fee' : kind;
+    return D('money', 'i-cash', 'green', `Paid $${r[1]} ${what === 'other' ? '' : what}`.trim(), `Paid by ${r[3].trim().toLowerCase()}`);
+  }
+  if ((r = m(/^Move-in: Unit #(\S+) at \$([\d,.]+)\/mo/))) return D('rental', 'i-door', 'blue', `Moved into Unit #${r[1]}`, `Rent is $${r[2]} a month`);
+  if ((r = m(/^Move-out: Unit #(\S+) vacated on (.+?)\. Deposit returned: \$([\d,.]+)\./))) return D('rental', 'i-package', 'gray', `Moved out of Unit #${r[1]}`, `Left on ${r[2]}${parseFloat(r[3].replace(/,/g,'')) > 0 ? ` · $${r[3]} deposit returned` : ' · No deposit returned'}`);
+  if ((r = m(/^\$([\d,.]+) late fee \(Tier (\d)\) applied — (.+?) for (\d{4})-(\d{2})\.?$/))) {
+    const month = new Date(+r[4], +r[5] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const why = r[2] === '1' ? 'Rent was not paid by the end of the grace period' : r[2] === '2' ? 'Rent is 1 month past due' : 'Rent is 2 months past due';
+    return D('money', 'i-alert', 'orange', `$${fmt(parseFloat(r[1]))} late fee charged`, `${why} (${month} rent)`);
+  }
+  if ((r = m(/^\$([\d,.]+) late fee charged automatically on Unit #(\S+): rent due (.+?) was not paid within the (\d+)-day grace period\.?$/))) return D('money', 'i-alert', 'orange', `$${r[1]} late fee charged`, `Unit #${r[2]} · Rent due ${r[3]} wasn't paid within the ${r[4]}-day grace period`);
+  if ((r = m(/^\$([\d,.]+) late fee waived on Unit #(\S+?) by (.+?)\.?$/))) return D('money', 'i-check-circle', 'green', `$${r[1]} late fee waived`, `Unit #${r[2]}`);
+  if ((r = m(/^\$([\d,.]+) late fee added to Unit #(\S+?) by (.+?)\.?$/))) return D('money', 'i-alert', 'orange', `$${r[1]} late fee added`, `Unit #${r[2]}`);
+  if ((r = m(/^Balance for Unit #(\S+) changed from (-?\$[\d,.]+|\$-?[\d,.]+) to (-?\$[\d,.]+|\$-?[\d,.]+) by ([^:.]+)(?:: (.*)|\.)?$/))) return D('money', 'i-wallet', 'blue', `Balance changed from ${r[2]} to ${r[3]}`, `Unit #${r[1]}${r[5] ? ' · ' + r[5] : ''}`);
+  if ((r = m(/EVICTION REVIEW FLAG set — (\d+) consecutive months/i))) return D('alert', 'i-flag', 'red', 'Flagged for eviction review', `${r[1]} months in a row without a rent payment`);
+  if ((r = m(/Eviction Review flag CLEARED by \S+\.? Reason: (.*)$/i))) return D('alert', 'i-check-circle', 'green', 'Eviction review flag cleared', r[1]);
+  if ((r = m(/^Note added: (.*)$/))) { const t = r[1].trim(); return D('note', 'i-note', 'purple', 'Note added', t && t.toLowerCase() !== 'general' ? `${t} note` : ''); }
+  if ((r = m(/^Calendar reminder set for (.+?)\.?$/))) return D('note', 'i-bell', 'purple', 'Calendar reminder set', `For ${r[1]}`);
+  if ((r = m(/^Document uploaded: (.*)$/))) return D('note', 'i-file', 'purple', 'Document uploaded', r[1]);
+  if (/^Customer record created\.?$/.test(msg)) return D('account', 'i-user', 'navy', 'Customer added', '');
+  if ((r = m(/^New customer created: (.*)$/))) return D('account', 'i-user', 'navy', 'Customer added', 'Added during move-in');
+  if (/^Converted from the waiting list\.?$/.test(msg)) return D('account', 'i-clipboard', 'navy', 'Added from the waiting list', '');
+  if (/^Customer information updated\.?$/.test(msg)) return D('account', 'i-edit', 'navy', 'Contact details updated', '');
+  return D('other', 'i-clock', 'gray', msg || 'Activity', '');
+}
+const ACTIVITY_CATS = [['all','All'],['money','Payments & Fees'],['rental','Units & Rent'],['note','Notes & Docs'],['account','Account'],['alert','Alerts']];
+function activityDayLabel(ts) {
+  const d = new Date(ts); const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const t = new Date(); const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+}
+function activityRowHtml(l, opts) {
+  const a = describeActivity(l); const f = activityFields(l);
+  const time = f.ts ? new Date(f.ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+  const when = opts && opts.withDate && f.ts ? `${new Date(f.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}` : time;
+  const who = opts && opts.customerName ? `<span class="act-who">${escHtml(opts.customerName)}</span>` : '';
+  return `<div class="act-row act-${a.tone}">
+    <span class="act-icon"><svg class="ic" aria-hidden="true"><use href="#${a.icon}"/></svg></span>
+    <div class="act-body">
+      <div class="act-title">${who}${escHtml(a.title)}</div>
+      ${a.detail ? `<div class="act-detail">${escHtml(a.detail)}</div>` : ''}
+    </div>
+    <div class="act-meta">${escHtml(when)}${f.actor ? `<span class="act-actor">by ${escHtml(f.actor)}</span>` : ''}</div>
+  </div>`;
+}
+let profileActivityFilter = 'all';
+let profileActivityFor = null;
+function setProfileActivityFilter(cat) { profileActivityFilter = cat; renderProfileActivity(); }
 
 // =================== UNITS ========================
 let unitFilter = 'all';
@@ -4618,7 +4728,10 @@ async function saveEditRent() {
       unit_id: rental.unit_id,
       description: `Monthly rate changed from $${fmt(oldRate)} to $${fmt(newRate)}/mo${reason ? ' — ' + reason : ''}`,
       created_by: currentUser?.name || 'Staff',
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
+      message: `Monthly rate changed from $${fmt(oldRate)} to $${fmt(newRate)}/mo${reason ? ' — ' + reason : ''}`,
+      timestamp: Date.now(),
+      actor: currentUser?.name || 'Staff'
     });
   } catch(e) { /* non-fatal */ }
   await loadData();
@@ -5520,7 +5633,7 @@ async function confirmMoveOut() {
 
 // =================== ACTIVITY LOG ========================
 async function logActivity(customerId, message) {
-  await txAdd('activity_log', { customer_id: customerId, message, timestamp: Date.now(), actor: 'Admin' });
+  await txAdd('activity_log', { customer_id: customerId, message, timestamp: Date.now(), actor: currentUser?.name || 'Staff' });
 }
 
 // =================== UTILITY FUNCTIONS ========================
