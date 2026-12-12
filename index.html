@@ -307,6 +307,26 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .dash-hero-text { flex: 1; min-width: 220px; }
 .dash-hero-eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink); }
 .dash-hero-title { font-size: 20px; font-weight: 700; margin-top: 2px; }
+.dash-notif-btn { position: relative; }
+.dash-notif-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 2px; border-radius: 10px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; }
+.dash-notif-count.is-urgent { background: var(--danger, #DC2626); }
+.dn-section + .dn-section { margin-top: 16px; }
+.dn-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.dn-overdue .dn-label { color: var(--danger-ink); }
+.dn-n { background: rgba(10,23,78,.08); border-radius: 9px; padding: 0 6px; font-size: 11px; }
+.dn-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
+.dn-section .dn-item:last-child { border-bottom: none; }
+.dn-icon { width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand-ink); }
+.dn-icon .ic { width: 16px; height: 16px; }
+.dn-reminder .dn-icon { background: #FFEDD5; color: #C2410C; }
+.dn-task .dn-icon { background: #DCFCE7; color: #15803D; }
+.dn-note .dn-icon { background: #F3E8FF; color: #7E22CE; }
+.dn-overdue .dn-icon { background: #FEE2E2; color: #B91C1C; }
+.dn-body { flex: 1; min-width: 0; }
+.dn-title { font-weight: 600; font-size: 14px; }
+.dn-when { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.dn-notes { font-size: 13px; color: var(--text-secondary); margin-top: 4px; white-space: pre-wrap; }
+.dn-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .dash-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 10px; }
 .activity-item { display: grid; grid-template-columns: 150px 110px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-light); font-size: 13px; align-items: baseline; }
@@ -1244,6 +1264,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
             <button class="btn btn-gold btn-lg" onclick="openRecordPaymentModal(null)"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Record Payment</button>
             <button class="btn btn-secondary" onclick="openNewCustomerModal()"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>New Customer</button>
             <button class="btn btn-secondary" onclick="openWaitingListModal()"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>Add to Waiting List</button>
+            <button class="btn btn-secondary dash-notif-btn" id="dash-notif-btn" onclick="openDashNotifications()"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Notifications<span class="dash-notif-count" id="dash-notif-count" style="display:none;">0</span></button>
           </div>
         </div>
         <div class="kpi-grid" id="kpi-grid">
@@ -2288,6 +2309,21 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   </div>
 </div>
 
+<!-- NOTIFICATIONS (calendar items) -->
+<div class="modal-overlay" id="modal-notifications">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Notifications</span>
+      <button class="modal-close" aria-label="Close" onclick="closeModal('modal-notifications')"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body" id="dash-notif-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-notifications');navigate('calendar')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Open Calendar</button>
+      <button class="btn btn-primary" onclick="closeModal('modal-notifications');openAddEventModal()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add Reminder</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD/EDIT CALENDAR EVENT MODAL -->
 <div class="modal-overlay" id="modal-cal-event">
   <div class="modal modal-sm">
@@ -2647,6 +2683,7 @@ function navigate(page, param) {
 
 // =================== DASHBOARD ========================
 async function loadDashboard() {
+  updateDashNotifCount();
   const [customers, units, rentals, payments] = await Promise.all([
     txGetAll('customers'), txGetAll('units'), txGetAll('rentals'), txGetAll('payments')
   ]);
@@ -4546,6 +4583,85 @@ function renderCalendarUpcoming() {
   }).join('');
 }
 
+// =================== DASHBOARD NOTIFICATIONS ========================
+// Everything scheduled on the Calendar (reminders, events, tasks, notes) that isn't marked done.
+function isoToday() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+async function getNotificationGroups() {
+  const events = (await txGetAll('calendar_events')).filter(e => !e.completed && e.date);
+  events.sort((a, b) => (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')));
+  const today = isoToday();
+  const wk = new Date(); wk.setDate(wk.getDate() + 7);
+  const week = `${wk.getFullYear()}-${String(wk.getMonth()+1).padStart(2,'0')}-${String(wk.getDate()).padStart(2,'0')}`;
+  // An event with "remind me X days before" also counts once its reminder day arrives
+  const remindOn = e => { if (!(e.reminder_days_before > 0)) return e.date; const d = new Date(e.date + 'T00:00:00'); d.setDate(d.getDate() - e.reminder_days_before); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  return {
+    overdue: events.filter(e => e.date < today),
+    today: events.filter(e => e.date === today || (e.date > today && remindOn(e) <= today)),
+    soon: events.filter(e => e.date > today && remindOn(e) > today && e.date <= week),
+    later: events.filter(e => e.date > week && remindOn(e) > today)
+  };
+}
+async function updateDashNotifCount() {
+  const el = document.getElementById('dash-notif-count');
+  if (!el) return;
+  try {
+    const g = await getNotificationGroups();
+    const n = g.overdue.length + g.today.length + g.soon.length;
+    el.textContent = n > 99 ? '99+' : n;
+    el.style.display = n > 0 ? '' : 'none';
+    el.classList.toggle('is-urgent', g.overdue.length + g.today.length > 0);
+    document.getElementById('dash-notif-btn')?.setAttribute('aria-label', `Notifications, ${n} coming up`);
+  } catch (e) {}
+}
+async function openDashNotifications() {
+  await renderDashNotifications();
+  openModal('modal-notifications');
+}
+async function renderDashNotifications() {
+  const body = document.getElementById('dash-notif-body');
+  if (!body) return;
+  const g = await getNotificationGroups();
+  const custs = await txGetAll('customers');
+  const typeIcon = { reminder: 'i-bell', event: 'i-calendar', task: 'i-check-circle', note: 'i-note' };
+  const item = e => {
+    const c = e.customer_id ? custs.find(x => x.customer_id === e.customer_id) : null;
+    const when = new Date(e.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + (e.time ? ` · ${new Date('2000-01-01T' + e.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '');
+    return `<div class="dn-item dn-${e.type || 'event'}">
+      <span class="dn-icon"><svg class="ic" aria-hidden="true"><use href="#${typeIcon[e.type] || 'i-calendar'}"/></svg></span>
+      <div class="dn-body">
+        <div class="dn-title">${escHtml(e.title || 'Reminder')}</div>
+        <div class="dn-when">${when}${c ? ` · ${escHtml(c.first_name + ' ' + c.last_name)}` : ''}</div>
+        ${e.notes && e.notes !== e.title ? `<div class="dn-notes">${escHtml(e.notes.length > 140 ? e.notes.slice(0, 140) + '…' : e.notes)}</div>` : ''}
+        <div class="dn-actions">
+          <button class="btn btn-xs btn-secondary" onclick="dashNotifDone(${e.event_id})"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Done</button>
+          ${c ? `<button class="btn btn-xs btn-ghost" onclick="closeModal('modal-notifications');navigate('customer-profile',${c.customer_id})"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Open Customer</button>` : ''}
+          <button class="btn btn-xs btn-ghost" onclick="closeModal('modal-notifications');openCalendarDay('${e.date}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>View in Calendar</button>
+        </div>
+      </div>
+    </div>`;
+  };
+  const section = (label, list, cls) => list.length ? `<div class="dn-section ${cls || ''}"><div class="dn-label">${label} <span class="dn-n">${list.length}</span></div>${list.map(item).join('')}</div>` : '';
+  const html = section('Overdue', g.overdue, 'dn-overdue') + section('Today', g.today) + section('Next 7 days', g.soon) + section('Later', g.later);
+  body.innerHTML = html || `<div class="empty-state" style="padding:28px;"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></div><h3>Nothing scheduled</h3><p>Reminders and events you add to the Calendar, or to a customer's notes, will show here.</p></div>`;
+}
+async function dashNotifDone(eventId) {
+  const ev = await txGet('calendar_events', eventId);
+  if (!ev) return;
+  ev.completed = true;
+  await txPut('calendar_events', ev);
+  if (typeof allCalEvents !== 'undefined') allCalEvents = await txGetAll('calendar_events');
+  toast('Marked done.');
+  await renderDashNotifications();
+  updateNotifBadge();
+}
+function openCalendarDay(dateStr) {
+  if (typeof openCalendarOn === 'function') return openCalendarOn(dateStr);
+  const [y, m] = dateStr.split('-').map(Number);
+  calYear = y; calMonth = m - 1;
+  navigate('calendar');
+  setTimeout(() => { renderCalendar(); calSelectDay(dateStr); }, 300);
+}
+
 async function updateNotifBadge() {
   try {
     const events = await txGetAll('calendar_events');
@@ -4602,6 +4718,7 @@ async function updateNotifBadge() {
             </div>
           </div>`).join('');
     }
+    updateDashNotifCount();
     // Calendar sidebar badge
     const calBadge = document.getElementById('calendar-badge');
     if (calBadge) {
