@@ -431,6 +431,21 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .cal-day-num { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
 .cal-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 1px 1px 0; }
 .cal-dot-due { background: #DC2626; }
+.mio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.mio-grid th { white-space: nowrap; }
+.occ-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.occ-stat { flex: 1; min-width: 120px; background: var(--brand-tint); border-radius: var(--radius); padding: 12px 14px; }
+.occ-stat-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--brand-ink); }
+.occ-stat-value { font-size: 24px; font-weight: 800; color: var(--brand-ink); }
+.rpt-total td { border-top: 2px solid var(--border); }
+.rpt-head td { background: var(--neutral-bg); font-size: 12px; font-weight: 700; color: var(--text-secondary); padding-top: 10px; }
+.rpt-ok { font-weight: 600; color: var(--green-dark); margin-left: 6px; }
+.rpt-bad { font-weight: 700; color: var(--danger-ink); margin-left: 6px; }
+.sz-empty td { background: var(--neutral-bg); }
+.sz-empty .sz-input { color: var(--text-muted); }
+.sz-none { margin-top: 4px; }
+.cal-more { display: inline-block; font-size: 10px; font-weight: 700; line-height: 1; margin-left: 2px; color: var(--text-secondary); white-space: nowrap; vertical-align: middle; }
+.cal-day.selected .cal-more { color: #fff; }
 .cal-dot-reminder { background: #D97706; }
 .cal-dot-event { background: #2563EB; }
 .cal-dot-task { background: #16A34A; }
@@ -1637,6 +1652,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
                   <tbody id="unit-sizes-tbody"></tbody>
                 </table>
               </div>
+              <div class="form-hint" id="unit-sizes-empty-note" style="margin:8px 0 4px;"></div>
               <div class="sz-add">
                 <div class="form-group"><label for="sz-new-size">New Size</label><input type="text" class="form-control" id="sz-new-size" placeholder="e.g. 10x15 or Boat Slip" autocomplete="off"></div>
                 <div class="form-group"><label for="sz-new-rate">Monthly Rate ($)</label><input type="text" inputmode="decimal" autocomplete="off" data-money class="form-control" id="sz-new-rate" placeholder="0.00"></div>
@@ -2167,28 +2183,6 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
           <label>Preferred Unit Size</label>
           <select class="form-control" id="wl-unit-size">
             <option value="">— Any Size —</option>
-            <option value="5x5">5×5</option>
-            <option value="5x10">5×10</option>
-            <option value="5x15">5×15</option>
-            <option value="10x10">10×10</option>
-            <option value="10x15">10×15</option>
-            <option value="10x20">10×20</option>
-            <option value="10x25">10×25</option>
-            <option value="10x30">10×30</option>
-            <option value="12x20">12×20</option>
-            <option value="12x25">12×25</option>
-            <option value="12x30">12×30</option>
-            <option value="15x20">15×20</option>
-            <option value="15x30">15×30</option>
-            <option value="20x20">20×20</option>
-            <option value="20x30">20×30</option>
-            <option value="Camper">Camper</option>
-            <option value="RV - Small">RV — Small</option>
-            <option value="RV - Medium">RV — Medium</option>
-            <option value="RV - Large">RV — Large</option>
-            <option value="Boat">Boat</option>
-            <option value="Trailer">Trailer</option>
-            <option value="Vehicle">Vehicle / Car</option>
           </select>
         </div>
         <div class="form-group">
@@ -2370,6 +2364,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
       <input type="hidden" id="le-customer-id"><input type="hidden" id="le-kind">
       <p id="le-help" style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;"></p>
       <div class="form-group"><label for="le-rental">Unit</label><select class="form-control" id="le-rental"></select></div>
+      <div class="form-group" id="le-ctype-wrap" style="display:none;"><label for="le-ctype">Type of charge</label><select class="form-control" id="le-ctype"><option value="other">Other charge (lock, cleaning, damage…)</option><option value="late_fee">Late fee</option></select></div>
       <div class="form-row">
         <div class="form-group"><label for="le-amount">Amount ($) *</label><input type="text" inputmode="decimal" autocomplete="off" data-money class="form-control" id="le-amount" placeholder="0.00"></div>
         <div class="form-group"><label for="le-date">Date *</label><input type="date" class="form-control" id="le-date"></div>
@@ -2751,12 +2746,14 @@ function makeEntry(type, f) {
 function entryLabel(e, byTxn) {
   if (e.type === 'reversal') {
     const o = byTxn && byTxn[e.reverses];
-    if (o && o.type === 'late_fee') return 'Late fee waived';
+    if (o && isLateFeeEntry(o)) return 'Late fee waived';
     if (o && o.type === 'payment') return 'Payment reversed';
     if (o && o.type === 'deposit') return 'Deposit reversed';
     return o ? `${(LEDGER_TYPES[o.type]?.label || 'Entry')} reversed` : 'Reversal';
   }
   if (e.type === 'rent' && e.prorated) return 'Prorated rent';
+  if (e.type === 'late_fee' && e.manual) return 'Late fee (added by hand)';
+  if (e.type === 'charge' && isLateFeeEntry(e)) return 'Late fee';
   return LEDGER_TYPES[e.type]?.label || e.type;
 }
 // Money actually received (+) or paid out (−) by the facility for an entry
@@ -3266,7 +3263,7 @@ async function openReverseModal(entryId) {
   if (!e) { toast('Transaction not found.', 'error'); return; }
   if (e.type === 'reversal' || e.reverses) { toast('A reversal cannot itself be reversed. Record a new entry instead.', 'error'); return; }
   if (isReversed(e)) { toast('This transaction was already reversed.', 'error'); return; }
-  const waive = e.type === 'late_fee';
+  const waive = isLateFeeEntry(e);
   document.getElementById('rv-entry-id').value = entryId;
   document.getElementById('rv-reason').value = '';
   document.getElementById('rv-title').textContent = waive ? 'Waive Late Fee' : 'Reverse Transaction';
@@ -3318,22 +3315,37 @@ async function openLedgerEntryModal(customerId, kind, rentalId) {
   let rentals = (await txGetAll('rentals')).filter(r => r.customer_id === customerId);
   if (kind === 'write_off') rentals = rentals.filter(r => r.status !== 'active' && finRental(r.rental_id).balance > 0).concat(rentals.filter(r => r.status === 'active' && finRental(r.rental_id).balance > 0));
   const units = await txGetAll('units');
-  const titles = { charge: 'Add Charge', credit: 'Add Credit', refund: 'Refund Credit', adjustment: 'Add Adjustment', write_off: 'Write Off Balance' };
+  const titles = { charge: 'Add Charge', late_fee: 'Add Late Fee', credit: 'Add Credit', refund: 'Refund Credit', adjustment: 'Add Adjustment', write_off: 'Write Off Balance' };
+  // A late fee for past-due rent that has no fee yet keeps its billing period (so the automatic fee can't double it)
+  let lfPeriod = '', lfHelp = '';
+  if (kind === 'late_fee') {
+    const rid = rentalId || rentals.find(r => r.status === 'active')?.rental_id;
+    const pastRent = rid ? finRental(rid).charges.filter(ch => ch.e.type === 'rent' && ch.remaining > 0 && isPastDueDate(ch.e.due_date || ch.e.date, isoToday(), BILLING.grace)).sort((a, b) => a.e.period < b.e.period ? -1 : 1) : [];
+    const open = pastRent.find(ch => !allLedger.some(e => e.idem_key === `late:${rid}:${ch.e.period}`));
+    if (open) { lfPeriod = open.e.period; lfHelp = `Rent due ${fmtDate(open.e.period)} on this unit is past due. This adds its late fee.`; }
+    else lfHelp = pastRent.length ? 'The past-due rent on this unit already has its late fee. You can still add another late fee by hand: enter the amount and the reason.'
+      : 'Nothing on this unit is past due, so no automatic late fee applies. You can still add a late fee by hand: enter the amount and the reason. It is saved in the ledger as a manual late fee.';
+    rentalId = rid;
+  }
+  document.getElementById('le-kind').dataset.period = lfPeriod;
   document.getElementById('le-customer-id').value = customerId;
   document.getElementById('le-kind').value = kind;
   document.getElementById('le-title').textContent = titles[kind];
-  document.getElementById('le-help').textContent = kind === 'charge' ? 'A one-time charge (for example a lock, a cleaning fee or a damaged gate). It is added to the balance.'
+  document.getElementById('le-help').textContent = kind === 'late_fee' ? lfHelp : kind === 'charge' ? 'A one-time charge (for example a lock, a cleaning fee or a damaged gate). It is added to the balance.'
     : kind === 'credit' ? 'A credit lowers what the customer owes without money changing hands (for example a goodwill credit).'
     : kind === 'adjustment' ? `Corrects the balance with its own ledger entry. The original charges and payments are not changed. Balance now: ${money(fc.balance)}.`
     : kind === 'write_off' ? `Records that the facility will not collect some or all of what is owed (bad debt). The charges and payments stay in the history. Owed now: ${money(fc.balance)}.`
     : `Money paid back to the customer from the credit on their account. Up to ${money(-fc.balance)} can be refunded.`;
   const unitOpt = r => { const u = units.find(x => x.unit_id === r.unit_id); const owed = finRental(r.rental_id).balance; return `<option value="${r.rental_id}" ${r.rental_id === rentalId ? 'selected' : ''}>Unit #${escHtml(String(u?.unit_number ?? '?'))}${r.status !== 'active' ? ' (moved out)' : ''}${owed ? ` — owes ${money(owed)}` : ''}</option>`; };
-  document.getElementById('le-rental').innerHTML = (kind === 'write_off' ? rentals : rentals.sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1))).map(unitOpt).join('') + (kind === 'write_off' ? '' : '<option value="">Whole account (no unit)</option>');
-  document.getElementById('le-amount').value = kind === 'refund' ? fromCents(-fc.balance).toFixed(2) : kind === 'write_off' ? fromCents(fc.balance).toFixed(2) : '';
+  document.getElementById('le-rental').innerHTML = (kind === 'write_off' ? rentals : rentals.sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1))).map(unitOpt).join('') + (kind === 'write_off' || kind === 'late_fee' ? '' : '<option value="">Whole account (no unit)</option>');
+  document.getElementById('le-amount').value = kind === 'refund' ? fromCents(-fc.balance).toFixed(2) : kind === 'write_off' ? fromCents(fc.balance).toFixed(2) : kind === 'late_fee' ? moneyField(await getLateFeeSetting()) : '';
+  document.getElementById('le-ctype-wrap').style.display = kind === 'charge' ? '' : 'none';
+  document.getElementById('le-ctype').value = 'other';
   document.getElementById('le-date').value = isoToday();
   document.getElementById('le-date').max = isoToday();
   document.getElementById('le-desc').value = '';
   document.getElementById('le-desc-label').textContent = kind === 'charge' ? 'Description *' : 'Reason *';
+  document.getElementById('le-desc').placeholder = kind === 'late_fee' ? 'Why this late fee is being added' : '';
   document.getElementById('le-method-wrap').style.display = kind === 'refund' ? '' : 'none';
   document.getElementById('le-dir-wrap').style.display = kind === 'adjustment' ? '' : 'none';
   document.getElementById('le-direction').value = 'increase';
@@ -3344,7 +3356,9 @@ let ledgerEntrySaving = false;
 async function saveLedgerEntry() {
   if (ledgerEntrySaving) return;
   const customerId = parseInt(document.getElementById('le-customer-id').value);
-  const kind = document.getElementById('le-kind').value;
+  let kind = document.getElementById('le-kind').value;
+  if (kind === 'charge' && document.getElementById('le-ctype').value === 'late_fee') kind = 'late_fee';
+  let lfPeriod = document.getElementById('le-kind').dataset.period || '';
   const amountCents = toCents(document.getElementById('le-amount').value);
   const date = document.getElementById('le-date').value;
   const text = document.getElementById('le-desc').value.trim();
@@ -3352,6 +3366,7 @@ async function saveLedgerEntry() {
   if (!(amountCents > 0)) { toast('Enter an amount above $0.00.', 'error'); return; }
   if (!date || date > isoToday()) { toast('Enter a date that is not in the future.', 'error'); return; }
   if (!text) { toast(kind === 'charge' ? 'Enter a description.' : 'Enter a reason.', 'error'); return; }
+  if (kind === 'late_fee' && !(parseInt(document.getElementById('le-rental').value) > 0)) { toast('Choose the unit the late fee is for.', 'error'); return; }
   if (['credit','refund','adjustment','write_off'].includes(kind) && !isAdmin()) { toast('Only an admin can do this.', 'error'); return; }
   await refreshFinance();
   const fc = finCustomer(customerId);
@@ -3363,7 +3378,11 @@ async function saveLedgerEntry() {
   const method = document.getElementById('le-method').value;
   const down = kind === 'adjustment' && document.getElementById('le-direction').value === 'decrease';
   const base = { customer_id: customerId, rental_id: rentalId, unit_id: r?.unit_id ?? null, unit_number: u?.unit_number ?? null, date };
-  const e = kind === 'adjustment'
+  if (kind === 'late_fee' && (!rentalId || allLedger.some(x => x.idem_key === `late:${rentalId}:${lfPeriod}`))) lfPeriod = '';
+  const e = kind === 'late_fee'
+    ? makeEntry('late_fee', { ...base, amount_cents: amountCents, manual: true, reason: text, ...(lfPeriod ? { period: lfPeriod, idem_key: `late:${rentalId}:${lfPeriod}` } : {}),
+        description: lfPeriod ? `Late fee for rent due ${fmtDate(lfPeriod)}, added by ${currentUser?.name || 'staff'}` : `Late fee added by hand by ${currentUser?.name || 'staff'}` })
+    : kind === 'adjustment'
     ? makeEntry('adjustment', { ...base, delta_cents: down ? -amountCents : amountCents, due_date: date, reason: text, description: `Adjustment ${down ? 'lowering' : 'raising'} the balance by ${money(amountCents)}`, alloc_rental_id: down && rentalId ? rentalId : undefined })
     : makeEntry(kind, { ...base, amount_cents: amountCents,
       description: kind === 'charge' ? text : kind === 'credit' ? 'Credit' : kind === 'write_off' ? 'Balance written off as uncollectable' : 'Refund of account credit', reason: kind === 'charge' ? '' : text,
@@ -3376,11 +3395,11 @@ async function saveLedgerEntry() {
       if (kind === 'refund') e.receipt_no = await t.nextReceiptNo();
       e.entry_id = await t.add('ledger', e);
       const amt = `$${fmt(fromCents(amountCents))}`;
-      const title = kind === 'charge' ? `${amt} charge added` : kind === 'credit' ? `${amt} credit added` : kind === 'adjustment' ? `Balance adjusted ${down ? 'down' : 'up'} by ${amt}` : kind === 'write_off' ? `${amt} written off` : `${amt} refunded to the customer`;
+      const title = kind === 'late_fee' ? `${amt} late fee added` : kind === 'charge' ? `${amt} charge added` : kind === 'credit' ? `${amt} credit added` : kind === 'adjustment' ? `Balance adjusted ${down ? 'down' : 'up'} by ${amt}` : kind === 'write_off' ? `${amt} written off` : `${amt} refunded to the customer`;
       await t.log(customerId, `${title}${u ? ` on Unit #${u.unit_number}` : ''} by ${currentUser?.name || 'Staff'}: ${text}`, { cat: 'money', icon: kind === 'charge' || (kind === 'adjustment' && !down) ? 'i-plus' : 'i-dollar', tone: kind === 'charge' || (kind === 'adjustment' && !down) ? 'orange' : kind === 'write_off' ? 'gray' : 'green', title, detail: `${u ? `Unit #${u.unit_number} · ` : ''}${text}` });
     });
     closeModal('modal-ledger-entry');
-    toast({ charge: 'Charge added.', credit: 'Credit added.', refund: 'Refund recorded.', adjustment: 'Adjustment saved.', write_off: 'Write-off recorded.' }[kind]);
+    toast({ late_fee: 'Late fee added.', charge: 'Charge added.', credit: 'Credit added.', refund: 'Refund recorded.', adjustment: 'Adjustment saved.', write_off: 'Write-off recorded.' }[kind]);
     await afterFinancialChange(customerId);
     if (kind === 'refund') openReceipt(e.entry_id);
   } catch (err) { toast('Not saved: ' + err.message, 'error'); }
@@ -3689,7 +3708,8 @@ function periodTotals(fromISO, toISO) {
   const inP = allLedger.filter(e => e.date >= fromISO && e.date <= toISO);
   const sum = pred => inP.filter(pred).reduce((s, e) => s + e.delta_cents, 0);
   const cash = pred => inP.filter(pred).reduce((s, e) => s + cashCents(e, byTxn), 0);
-  const rent = sum(e => T(e) === 'rent'), fees = sum(e => T(e) === 'late_fee'), other = sum(e => ['charge','opening_balance'].includes(T(e)));
+  const O = e => e.type === 'reversal' ? byTxn[e.reverses] : e;
+  const rent = sum(e => T(e) === 'rent'), fees = sum(e => isLateFeeEntry(O(e))), other = sum(e => ['charge','opening_balance'].includes(T(e)) && !isLateFeeEntry(O(e)));
   const depositCharged = sum(e => T(e) === 'deposit_charge');
   // Unpaid amount of the rent and fees charged in this period (deposits excluded)
   const unpaid = Object.values(FIN.byCustomer).reduce((s, c) => s + c.charges.filter(ch => ch.e.type !== 'deposit_charge' && (ch.e.date >= fromISO && ch.e.date <= toISO)).reduce((x, ch) => x + ch.remaining, 0), 0);
@@ -3702,6 +3722,71 @@ function periodTotals(fromISO, toISO) {
     deposits: cash(e => ['deposit','deposit_payment','deposit_refund'].includes(T(e))),
     unpaid
   };
+}
+
+// A charge entered as a late fee, automatic or by hand (older hand-entered "Late fee" charges included)
+function isLateFeeEntry(e) {
+  if (!e) return false;
+  if (e.type === 'late_fee') return true;
+  return e.type === 'charge' && (e.charge_kind === 'late_fee' || /^\s*late[\s-]*fee/i.test(e.description || ''));
+}
+// What a charge is, for reports: rent | late_fee | other | adj_up | deposit | refund
+function chargeCategory(e) {
+  if (e.type === 'deposit_charge') return 'deposit';
+  if (e.type === 'rent') return 'rent';
+  if (isLateFeeEntry(e)) return 'late_fee';
+  if (e.type === 'refund') return 'refund';
+  if (e.type === 'adjustment') return 'adj_up';
+  return 'other';
+}
+// How a credit settled a charge
+function settleKind(cr) {
+  return { payment: 'paid', deposit_payment: 'paid', write_off: 'writeOff', adjustment: 'adjDown', credit: 'credits', deposit_applied: 'depositApplied' }[cr?.type] || 'credits';
+}
+// Revenue for a date range, built so that every section foots:
+//   charges dated in the range = paid + credits + deposit applied + adjusted down + written off + still unpaid
+// "Rent & fees" and "Security deposits" are kept apart, including their write-offs.
+function revenueBreakdown(fromISO, toISO) {
+  const byTxn = FIN.byTxn;
+  const inP = d => d >= fromISO && d <= toISO;
+  const sec = () => ({ charged: 0, paid: 0, credits: 0, depositApplied: 0, adjDown: 0, writeOff: 0, unpaid: 0 });
+  const R = { rent: 0, lateFees: 0, lateFeesWaived: 0, other: 0, adjUp: 0, rf: sec(), dep: sec(),
+              writeOffs: { rf: 0, dep: 0, total: 0 }, collected: 0, deposits: 0, paidFromThisPeriod: 0 };
+  for (const c of Object.values(FIN.byCustomer)) {
+    for (const ch of c.charges) {
+      if (!inP(ch.e.date)) continue;
+      const cat = chargeCategory(ch.e);
+      if (cat === 'refund') continue;
+      const S = cat === 'deposit' ? R.dep : R.rf;
+      S.charged += ch.e.delta_cents; S.unpaid += ch.remaining;
+      if (cat === 'rent') R.rent += ch.e.delta_cents;
+      else if (cat === 'late_fee') R.lateFees += ch.e.delta_cents;
+      else if (cat === 'other') R.other += ch.e.delta_cents;
+      else if (cat === 'adj_up') R.adjUp += ch.e.delta_cents;
+    }
+    for (const [txn, lines] of Object.entries(c.allocations || {})) {
+      const cr = byTxn[txn]; const k = settleKind(cr);
+      for (const ln of lines) {
+        const cat = chargeCategory(ln.charge);
+        if (cat === 'refund') continue;
+        const isDep = cat === 'deposit';
+        if (inP(ln.charge.date)) (isDep ? R.dep : R.rf)[k] += ln.cents;
+        if (cr.type === 'write_off' && inP(cr.date)) R.writeOffs[isDep ? 'dep' : 'rf'] += ln.cents;
+      }
+    }
+  }
+  // Late fees that were waived: shown as charged, then waived, so the line nets to what is owed
+  for (const e of allLedger) {
+    if (!inP(e.date) || !isLateFeeEntry(e) || !isReversed(e)) continue;
+    R.lateFees += e.amount_cents; R.lateFeesWaived += e.amount_cents;
+  }
+  // Write-offs dated in the range (split above by what they paid off); any part not applied counts as rent & fees
+  for (const e of allLedger) if (e.type === 'write_off' && inP(e.date) && !isReversed(e)) R.writeOffs.total += e.amount_cents;
+  R.writeOffs.rf += R.writeOffs.total - R.writeOffs.rf - R.writeOffs.dep;
+  const pt = periodTotals(fromISO, toISO);
+  R.collected = pt.collected; R.deposits = pt.deposits;
+  R.otherMonths = R.collected - R.rf.paid;   // cash this period that paid other periods' charges, sits as credit, or was refunded (−)
+  return R;
 }
 
 // Rent due dates between two days, from each active rental's real billing schedule
@@ -3906,6 +3991,11 @@ async function loadDashboard() {
   // All money figures come from the ledger (periodTotals is shared with the Revenue Report)
   const monthStartISO = isoToday().slice(0, 8) + '01';
   const pt = periodTotals(monthStartISO, isoToday());
+  const RB = revenueBreakdown(monthStartISO, isoToday());
+  // Charged − collected, broken into parts that add up to it (same numbers as the Revenue Report)
+  const gap = RB.rf.charged - RB.collected;
+  const parts = [['unpaid', RB.rf.unpaid], ['written off', RB.rf.writeOff], ['adjusted down', RB.rf.adjDown], ['credited', RB.rf.credits], ['paid from deposits', RB.rf.depositApplied], ['paid for other months or held as credit', -RB.otherMonths]].filter(p => p[1]);
+  const gapText = `Charged − collected = ${money(gap)}` + (parts.length ? ': ' + parts.map((p, i) => `${i === 0 ? (p[1] < 0 ? '−' : '') : (p[1] < 0 ? ' − ' : ' + ')}${money(Math.abs(p[1]))} ${p[0]}`).join('') : '');
   const rentRoll = activeRentals.reduce((s, r) => s + toCents(r.monthly_rate), 0);
   const custFin = Object.values(FIN.byCustomer);
   const cur = currentOutstanding(rentals), former = formerOwing(rentals, customers, units);
@@ -3918,8 +4008,8 @@ async function loadDashboard() {
     { label: 'Occupied Units', value: occupied, sub: `${occRate}% occupancy`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>', color: 'var(--status-occupied)', click: "navigate('units')" },
     { label: 'Available Units', value: available, sub: 'ready to rent', icon: '<svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>', color: 'var(--status-available)', click: "navigate('units')" },
     { label: 'Occupancy Rate', value: occRate+'%', sub: `${occupied} of ${total} units`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>', color: 'var(--brand)', click: '' },
-    { label: 'Charged This Month', value: money(pt.charged), sub: `rent &amp; fees, excl. deposits · rent roll ${money(rentRoll)}/mo`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>', color: 'var(--brand)', click: "runReportFromDash('revenue')" },
-    { label: 'Collected This Month', value: money(pt.collected), sub: `rent &amp; fees, excl. deposits · ${money(pt.unpaid)} of this month's charges unpaid`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>', color: 'var(--navy)', click: "runReportFromDash('revenue')" },
+    { label: 'Charged This Month', value: money(RB.rf.charged), sub: `rent &amp; fees, excl. deposits · rent roll ${money(rentRoll)}/mo`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>', color: 'var(--brand)', click: "runReportFromDash('revenue')" },
+    { label: 'Collected This Month', value: money(RB.collected), sub: `rent &amp; fees, excl. deposits<br><span class="kpi-former">${gapText}</span>`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>', color: 'var(--navy)', click: "runReportFromDash('revenue')" },
     { label: 'Outstanding Balance', value: money(outstandingC), sub: `current tenants${depositOwedC ? ` · incl. ${money(depositOwedC)} unpaid deposits` : ''}<br><span class="kpi-former">Former tenants still owing: <strong>${money(former.cents)}</strong>${former.accounts ? ` (${former.accounts})` : ''}</span>`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>', color: outstandingC > 0 ? 'var(--status-late-11)' : 'var(--green)', click: "navigate('pastdue')" },
     { label: 'Past Due Accounts', value: sm.past.accounts, sub: `${money(sm.past.cents)} past due · ${sm.past.units} unit${sm.past.units !== 1 ? 's' : ''}${sm.grace.units ? ` · ${money(sm.grace.cents)} due, in grace` : ''}`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>', color: sm.past.accounts > 0 ? 'var(--status-late-11)' : 'var(--green)', click: "navigate('pastdue')" },
   ];
@@ -4359,8 +4449,9 @@ async function renderProfilePayments() {
   const sum = (pred) => entries.filter(pred).reduce((s, e) => s + e.delta_cents, 0);
   const origType = e => e.type === 'reversal' ? (byTxn[e.reverses]?.type || '') : e.type;
   const rentC = sum(e => origType(e) === 'rent');
-  const feeC = sum(e => origType(e) === 'late_fee');
-  const otherC = sum(e => ['charge','opening_balance','refund'].includes(origType(e)));
+  const origEntry = e => e.type === 'reversal' ? byTxn[e.reverses] : e;
+  const feeC = sum(e => isLateFeeEntry(origEntry(e)));
+  const otherC = sum(e => ['charge','opening_balance','refund'].includes(origType(e)) && !isLateFeeEntry(origEntry(e)));
   const depChgC = sum(e => origType(e) === 'deposit_charge');
   const payC = -sum(e => origType(e) === 'payment');
   const depPayC = -sum(e => origType(e) === 'deposit_payment');
@@ -4428,7 +4519,7 @@ async function renderProfilePayments() {
                   <td style="font-size:12px;">${escHtml(e.actor || '')}<div class="muted">${fmtDateTime(e.created_at)}</div></td>
                   <td><div class="row-actions" style="flex-wrap:nowrap;">
                     ${e.receipt_no ? `<button class="btn btn-xs btn-secondary" onclick="openReceipt(${e.entry_id})"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Receipt</button>` : ''}
-                    ${canReverse ? `<button class="btn btn-xs btn-ghost" onclick="openReverseModal(${e.entry_id})" ${admin ? '' : 'disabled title="Admins only"'}>${e.type === 'late_fee' ? 'Waive' : 'Reverse'}</button>` : ''}
+                    ${canReverse ? `<button class="btn btn-xs btn-ghost" onclick="openReverseModal(${e.entry_id})" ${admin ? '' : 'disabled title="Admins only"'}>${isLateFeeEntry(e) ? 'Waive' : 'Reverse'}</button>` : ''}
                   </div></td>
                 </tr>`;
               }).join('')}
@@ -4921,7 +5012,20 @@ async function runReport(type) {
         <td>${rental?.move_in_date ? fmtDate(rental.move_in_date) : '—'}</td>
       </tr>`;
     }).join('');
+    const rented = new Set(allRentals.filter(r => r.status === 'active').map(r => r.unit_id));
+    const bySize = {};
+    allUnits.forEach(u => { const k = u.unit_size || '—'; const b = bySize[k] || (bySize[k] = { total: 0, occ: 0, avail: 0 }); b.total++; if (rented.has(u.unit_id)) b.occ++; else if (u.status === 'available') b.avail++; });
+    const T = Object.values(bySize).reduce((a, b) => ({ total: a.total + b.total, occ: a.occ + b.occ, avail: a.avail + b.avail }), { total: 0, occ: 0, avail: 0 });
+    const pct = (n, d) => d ? (Math.round(n / d * 1000) / 10).toFixed(1) + '%' : '—';
+    const stat = (label, v) => `<div class="occ-stat"><div class="occ-stat-label">${label}</div><div class="occ-stat-value">${v}</div></div>`;
     body.innerHTML = `<div style="margin-bottom:12px;font-size:14px;color:var(--text-secondary);">Generated ${fmtDateTime(Date.now())}</div>
+      <div class="occ-stats">${stat('Total units', T.total)}${stat('Occupied', T.occ)}${stat('Available', T.avail)}${T.total - T.occ - T.avail ? stat('Other (reserved, maintenance…)', T.total - T.occ - T.avail) : ''}${stat('Occupancy', pct(T.occ, T.total))}</div>
+      <div class="table-wrap" style="margin-bottom:18px;"><table>
+        <thead><tr><th>Size</th><th class="num">Units</th><th class="num">Occupied</th><th class="num">Available</th><th class="num">Occupancy</th></tr></thead>
+        <tbody>${Object.keys(bySize).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(k => `<tr><td><strong>${escHtml(k)}</strong></td><td class="num">${bySize[k].total}</td><td class="num">${bySize[k].occ}</td><td class="num">${bySize[k].avail}</td><td class="num">${pct(bySize[k].occ, bySize[k].total)}</td></tr>`).join('')}
+          <tr class="rpt-total"><td><strong>All sizes</strong></td><td class="num"><strong>${T.total}</strong></td><td class="num"><strong>${T.occ}</strong></td><td class="num"><strong>${T.avail}</strong></td><td class="num"><strong>${pct(T.occ, T.total)}</strong></td></tr></tbody>
+      </table></div>
+      <h4 style="margin:0 0 8px;">Every unit</h4>
       <div class="table-wrap"><table>
         <thead><tr><th>Unit #</th><th>Size</th><th>Rate</th><th>Status</th><th>Tenant</th><th>Move-In</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -4930,40 +5034,70 @@ async function runReport(type) {
   else if (type === 'revenue') {
     document.getElementById('report-title').textContent = 'Revenue Report (Current Month)';
     const monthKey = isoToday().slice(0, 7);
-    const pt = periodTotals(monthKey + '-01', isoToday());
-    const inMonth = allLedger.filter(e => e.date?.startsWith(monthKey) && e.date <= isoToday());
-    const origType = e => e.type === 'reversal' ? byTxn[e.reverses]?.type : e.type;
+    const from = monthKey + '-01', to = isoToday();
+    const R = revenueBreakdown(from, to);
+    const inMonth = allLedger.filter(e => e.date >= from && e.date <= to);
     const moneyRows = inMonth.filter(e => cashCents(e, byTxn) !== 0);
-    const rentC = pt.rent, feeC = pt.fees, otherC = pt.other, creditC = pt.credits, collected = pt.collected, deposits = pt.deposits;
     const outstanding = currentOutstanding(allRentals).cents;
     const former = formerOwing(allRentals, allCustomers, allUnits);
     const pastDue = dueSummary(dueRows(allRentals, allCustomers, allUnits)).past.cents;
     const tile = (label, c, bg, ink) => `<div style="flex:1;min-width:150px;background:${bg};border-radius:var(--radius);padding:16px;"><div style="font-size:12px;font-weight:700;color:${ink};text-transform:uppercase;">${label}</div><div style="font-size:26px;font-weight:800;color:${ink};">${money(c)}</div></div>`;
+    const row = (label, c, opt) => (opt && !c) ? '' : `<tr><td>${label}</td><td class="num">${money(c)}</td></tr>`;
+    const tot = (label, c) => `<tr class="rpt-total"><td><strong>${label}</strong></td><td class="num"><strong>${money(c)}</strong></td></tr>`;
+    const head = t => `<tr class="rpt-head"><td colspan="2">${t}</td></tr>`;
+    const settled = S => S.paid + S.credits + S.depositApplied + S.adjDown + S.writeOff + S.unpaid;
+    const foot = S => settled(S) === S.charged ? '<span class="rpt-ok">✓ adds up to the amount charged</span>' : `<span class="rpt-bad">does not add up (off by ${money(S.charged - settled(S))})</span>`;
     body.innerHTML = `<div style="display:flex;gap:20px;margin-bottom:20px;flex-wrap:wrap;">
-      ${tile('Charged this month (rent & fees)', pt.charged, 'var(--brand-tint)', 'var(--brand-ink)')}
-      ${tile('Collected (rent & fees, net)', collected, 'var(--success-bg)', 'var(--green-dark)')}
+      ${tile('Charged this month (rent & fees)', R.rf.charged, 'var(--brand-tint)', 'var(--brand-ink)')}
+      ${tile('Collected (rent & fees, net)', R.collected, 'var(--success-bg)', 'var(--green-dark)')}
       ${tile('Outstanding (current tenants)', outstanding, '#FFEBEE', 'var(--status-late-11)')}
       ${tile('Former tenants still owing', former.cents, 'var(--neutral-bg)', 'var(--text-secondary)')}
     </div>
-    <div class="table-wrap" style="margin-bottom:16px;"><table>
-      <thead><tr><th>This month</th><th class="num">Amount</th></tr></thead>
+    <div class="table-wrap" style="margin-bottom:16px;"><table class="rpt-table">
+      <thead><tr><th>Rent &amp; fees — charges dated this month</th><th class="num">Amount</th></tr></thead>
       <tbody>
-        <tr><td>Rent charged</td><td class="num">${money(rentC)}</td></tr>
-        <tr><td>Late fees charged (after waivers)</td><td class="num">${money(feeC)}</td></tr>
-        <tr><td>Other charges</td><td class="num">${money(otherC)}</td></tr>
-        <tr><td>Balance adjustments (net)</td><td class="num">${money(pt.adjustments)}</td></tr>
-        <tr><td>Credits</td><td class="num">${money(-creditC)}</td></tr>
-        <tr><td>Written off as bad debt</td><td class="num">${money(-pt.writeOffs)}</td></tr>
-        <tr><td><strong>Rent &amp; fees collected</strong>, after reversals and refunds (same as the dashboard)</td><td class="num"><strong>${money(collected)}</strong></td></tr>
-        <tr><td>Unpaid from this month's rent &amp; fee charges</td><td class="num">${money(pt.unpaid)}</td></tr>
-        <tr><td colspan="2" class="muted" style="font-size:12px;padding-top:10px;">Security deposits (kept apart from rent income)</td></tr>
-        <tr><td>Security deposits billed</td><td class="num">${money(pt.depositCharged)}</td></tr>
-        <tr><td>Security deposits collected, after returns</td><td class="num">${money(deposits)}</td></tr>
-        <tr><td colspan="2" class="muted" style="font-size:12px;padding-top:10px;">Balances today, from the ledger</td></tr>
-        <tr><td>Outstanding, current tenants (incl. unpaid deposits)</td><td class="num">${money(outstanding)}</td></tr>
-        <tr><td>Former tenants still owing (moved out or archived, ${former.accounts} account${former.accounts !== 1 ? 's' : ''})</td><td class="num">${money(former.cents)}</td></tr>
-        <tr><td><strong>Past due now</strong>, current tenants (after the grace period)</td><td class="num"><strong>${money(pastDue)}</strong></td></tr>
-        <tr><td><strong>Total written off, all time</strong></td><td class="num"><strong>${money(allLedger.filter(e => e.type === 'write_off' && !isReversed(e)).reduce((s, e) => s + e.amount_cents, 0))}</strong></td></tr>
+        ${row('Rent charged', R.rent)}
+        ${row('Late fees charged (automatic and added by hand)', R.lateFees)}
+        ${row('Late fees waived', -R.lateFeesWaived, true)}
+        ${row('Other charges (not rent, deposits or late fees)', R.other)}
+        ${row('Adjustments raising balances', R.adjUp, true)}
+        ${tot('Total rent &amp; fees charged', R.rf.charged)}
+        ${head(`Where those charges stand today ${foot(R.rf)}`)}
+        ${row('Paid', R.rf.paid)}
+        ${row('Credits', R.rf.credits, true)}
+        ${row('Paid from security deposits at move-out', R.rf.depositApplied, true)}
+        ${row('Adjustments lowering balances', R.rf.adjDown)}
+        ${row('Written off as bad debt', R.rf.writeOff)}
+        ${row('Still unpaid', R.rf.unpaid)}
+        ${tot('Total', settled(R.rf))}
+        ${head('Cash')}
+        ${tot('Rent &amp; fees collected this month, after reversals and refunds (same as the dashboard)', R.collected)}
+        ${R.otherMonths ? row(R.otherMonths > 0 ? 'of which paid other months\' charges or is held as credit' : 'payments made earlier that paid this month\'s charges', Math.abs(R.otherMonths)) : ''}
+      </tbody></table></div>
+    <div class="table-wrap" style="margin-bottom:16px;"><table class="rpt-table">
+      <thead><tr><th>Security deposits — kept apart from rent income</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        ${tot('Security deposits billed this month', R.dep.charged)}
+        ${head(`Where those deposits stand today ${foot(R.dep)}`)}
+        ${row('Paid', R.dep.paid)}
+        ${row('Credits', R.dep.credits + R.dep.depositApplied, true)}
+        ${row('Adjustments lowering balances', R.dep.adjDown, true)}
+        ${row('Written off as bad debt', R.dep.writeOff)}
+        ${row('Still unpaid', R.dep.unpaid)}
+        ${tot('Total', settled(R.dep))}
+        ${head('Cash')}
+        ${row('Security deposits collected, after returns', R.deposits)}
+      </tbody></table></div>
+    <div class="table-wrap" style="margin-bottom:16px;"><table class="rpt-table">
+      <thead><tr><th>Write-offs and balances</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        ${row('Written off this month: rent &amp; fees', R.writeOffs.rf)}
+        ${row('Written off this month: security deposits', R.writeOffs.dep)}
+        ${tot('Total written off this month', R.writeOffs.total)}
+        ${row('Total written off, all time', allLedger.filter(e => e.type === 'write_off' && !isReversed(e)).reduce((s, e) => s + e.amount_cents, 0))}
+        ${row('Outstanding today, current tenants (incl. unpaid deposits)', outstanding)}
+        ${row(`Former tenants still owing (moved out or archived, ${former.accounts} account${former.accounts !== 1 ? 's' : ''})`, former.cents)}
+        ${row('Past due now, current tenants (after the grace period)', pastDue)}
       </tbody></table></div>
     <div class="table-wrap"><table>
       <thead><tr><th>Date</th><th>Receipt</th><th>Unit</th><th>Customer</th><th>Type</th><th>Method</th><th>Amount</th></tr></thead>
@@ -5041,14 +5175,14 @@ async function runReport(type) {
     const monthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
     const moveIns = allRentals.filter(r=>r.move_in_date?.startsWith(monthKey));
     const moveOuts = allRentals.filter(r=>r.move_out_date?.startsWith(monthKey));
-    body.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    body.innerHTML = `<div class="mio-grid">
       <div><h3 style="margin-bottom:12px;">🚪 Move-Ins (${moveIns.length})</h3>
-        <table><thead><tr><th>Date</th><th>Unit</th><th>Customer</th><th>Rate</th></tr></thead>
-        <tbody>${moveIns.map(r=>{const u=allUnits.find(u=>u.unit_id===r.unit_id);const c=allCustomers.find(c=>c.customer_id===r.customer_id);return`<tr><td>${fmtDate(r.move_in_date)}</td><td>${u?'#'+u.unit_number:'?'}</td><td>${c?c.first_name+' '+c.last_name:'?'}</td><td>$${fmt(r.monthly_rate||0)}</td></tr>`;}).join('')}</tbody></table>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Unit</th><th>Customer</th><th>Rate</th></tr></thead>
+        <tbody>${moveIns.map(r=>{const u=allUnits.find(u=>u.unit_id===r.unit_id);const c=allCustomers.find(c=>c.customer_id===r.customer_id);return`<tr><td>${fmtDate(r.move_in_date)}</td><td>${u?'#'+u.unit_number:'?'}</td><td>${c?c.first_name+' '+c.last_name:'?'}</td><td>$${fmt(r.monthly_rate||0)}</td></tr>`;}).join('')}</tbody></table></div>
       </div>
       <div><h3 style="margin-bottom:12px;">📦 Move-Outs (${moveOuts.length})</h3>
-        <table><thead><tr><th>Date</th><th>Unit</th><th>Customer</th></tr></thead>
-        <tbody>${moveOuts.map(r=>{const u=allUnits.find(u=>u.unit_id===r.unit_id);const c=allCustomers.find(c=>c.customer_id===r.customer_id);return`<tr><td>${fmtDate(r.move_out_date)}</td><td>${u?'#'+u.unit_number:'?'}</td><td>${c?c.first_name+' '+c.last_name:'?'}</td></tr>`;}).join('')}</tbody></table>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Unit</th><th>Customer</th></tr></thead>
+        <tbody>${moveOuts.map(r=>{const u=allUnits.find(u=>u.unit_id===r.unit_id);const c=allCustomers.find(c=>c.customer_id===r.customer_id);return`<tr><td>${fmtDate(r.move_out_date)}</td><td>${u?'#'+u.unit_number:'?'}</td><td>${c?c.first_name+' '+c.last_name:'?'}</td></tr>`;}).join('')}</tbody></table></div>
       </div>
     </div>`;
   }
@@ -5292,9 +5426,10 @@ async function getUnitSizes() {
     '10x10': { rate: parseFloat(m.price_10x10) || 65,  deposit: parseFloat(m.dep_10x10) || 40 },
     '10x25': { rate: parseFloat(m.price_10x25) || 130, deposit: parseFloat(m.dep_10x25) || 65 }
   };
-  const list = DEFAULT_UNIT_SIZES.map(size => ({ size, rate: known[size]?.rate ?? null, deposit: known[size]?.deposit ?? null }));
-  // Include any sizes already used by units
-  (await txGetAll('units')).forEach(u => { if (u.unit_size && !list.some(x => x.size === u.unit_size)) list.push({ size: u.unit_size, rate: u.monthly_rate ?? null, deposit: u.deposit_amount ?? null }); });
+  // Start from the sizes that exist in inventory (the standard catalog is only a fallback for an empty facility)
+  const units0 = await txGetAll('units');
+  const list = units0.length ? [] : ['10x10','10x25'].map(size => ({ size, rate: known[size]?.rate ?? null, deposit: known[size]?.deposit ?? null }));
+  units0.forEach(u => { if (u.unit_size && !list.some(x => x.size === u.unit_size)) list.push({ size: u.unit_size, rate: u.monthly_rate ?? null, deposit: u.deposit_amount ?? null }); });
   return list;
 }
 async function saveUnitSizes(list) {
@@ -5307,13 +5442,17 @@ async function saveUnitSizes(list) {
   }
   refreshSizeOptions(list);
 }
-function refreshSizeOptions(list) {
+function unitSizeCounts(units) { const n = {}; (units || allUnits || []).forEach(u => { if (u.unit_size) n[u.unit_size] = (n[u.unit_size] || 0) + 1; }); return n; }
+function refreshSizeOptions(list, units) {
+  const counts = unitSizeCounts(units);
   const dl = document.getElementById('unit-size-options');
   if (dl) dl.innerHTML = list.map(x => `<option value="${szAttr(x.size)}"></option>`).join('');
   const sel = document.getElementById('wl-unit-size');
   if (sel) {
     const cur = sel.value;
-    sel.innerHTML = '<option value="">— Any Size —</option>' + list.map(x => `<option value="${szAttr(x.size)}">${escHtml(x.size)}</option>`).join('');
+    // Only sizes the facility actually has
+    const real = Object.keys(counts).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    sel.innerHTML = '<option value="">— Any Size —</option>' + real.map(sz => `<option value="${szAttr(sz)}">${escHtml(sz)} (${counts[sz]} unit${counts[sz] !== 1 ? 's' : ''})</option>`).join('');
     if (cur && !list.some(x => x.size === cur)) sel.add(new Option(cur, cur));
     sel.value = cur;
   }
@@ -5323,11 +5462,15 @@ async function renderUnitSizes() {
   if (!tbody) return;
   const list = await getUnitSizes();
   const units = await txGetAll('units');
-  const counts = {}; units.forEach(u => counts[u.unit_size] = (counts[u.unit_size] || 0) + 1);
-  refreshSizeOptions(list);
+  const counts = unitSizeCounts(units);
+  refreshSizeOptions(list, units);
   if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No sizes yet. Add one below.</td></tr>'; return; }
-  tbody.innerHTML = list.map((x, i) => `<tr>
-      <td><input type="text" class="form-control sz-input" value="${szAttr(x.size)}" aria-label="Size name" onchange="renameUnitSize(${i}, this)"></td>
+  const empty = list.filter(x => !counts[x.size]).length;
+  const order = list.map((x, i) => ({ x, i })).sort((a, b) => (counts[b.x.size] ? 1 : 0) - (counts[a.x.size] ? 1 : 0));
+  const note = document.getElementById('unit-sizes-empty-note');
+  if (note) note.innerHTML = empty ? `${empty} size${empty !== 1 ? 's have' : ' has'} no units, so ${empty !== 1 ? 'they are' : 'it is'} not offered on the Waiting List. <button class="btn btn-xs btn-secondary" onclick="removeEmptyUnitSizes()">Remove sizes with no units</button>` : '';
+  tbody.innerHTML = order.map(({ x, i }) => `<tr class="${counts[x.size] ? '' : 'sz-empty'}">
+      <td><input type="text" class="form-control sz-input" value="${szAttr(x.size)}" aria-label="Size name" onchange="renameUnitSize(${i}, this)">${counts[x.size] ? '' : '<span class="badge badge-gray sz-none">No units</span>'}</td>
       <td class="num"><input type="text" inputmode="decimal" autocomplete="off" data-money class="form-control sz-input sz-money" placeholder="Set price" value="${x.rate != null ? Number(x.rate).toFixed(2) : ''}" aria-label="Monthly rate for ${szAttr(x.size)}" onchange="updateUnitSizePrice(${i}, 'rate', this)"></td>
       <td class="num"><input type="text" inputmode="decimal" autocomplete="off" data-money class="form-control sz-input sz-money" placeholder="0.00" value="${x.deposit != null ? Number(x.deposit).toFixed(2) : ''}" aria-label="Deposit for ${szAttr(x.size)}" onchange="updateUnitSizePrice(${i}, 'deposit', this)"></td>
       <td class="num">${counts[x.size] || 0}</td>
@@ -5406,6 +5549,15 @@ async function removeUnitSize(i) {
     await renderUnitSizes();
   }, '🗑️');
 }
+async function removeEmptyUnitSizes() {
+  if (currentUser?.role !== 'admin') { toast('Admin access required.', 'error'); return; }
+  const counts = unitSizeCounts(await txGetAll('units'));
+  const list = await getUnitSizes();
+  const keep = list.filter(x => counts[x.size]);
+  await saveUnitSizes(keep);
+  toast(`${list.length - keep.length} size${list.length - keep.length !== 1 ? 's' : ''} with no units removed.`);
+  await renderUnitSizes();
+}
 async function savePricingSettings() { await renderUnitSizes(); toast('Unit pricing saves automatically.'); }
 
 async function applyPricingToAllUnits() {
@@ -5423,8 +5575,18 @@ async function applyPricingToAllUnits() {
 
 async function exportData() {
   const stores = ['customers','units','rentals','ledger','payments','notes','documents','activity_log','settings','waiting_list','unit_history','calendar_events'];
-  const data = { exported_at: new Date().toISOString(), app: APP_NAME, db_version: DB_VERSION };
+  const data = { exported_at: new Date().toISOString(), app: APP_NAME, db_version: DB_VERSION, money_format: 'Ledger amounts are integer cents (amount_cents, delta_cents). Other money fields are dollars with at most 2 decimals.' };
   for (const s of stores) { try { data[s] = await txGetAll(s); } catch(e) { data[s] = []; } }
+  // The old 'payments' store is legacy (read-only). Payments live in the ledger; export a readable list made from it.
+  const legacy = data.payments; delete data.payments;
+  if (legacy.length) data.legacy_payments = legacy;
+  const byTxn = {}; data.ledger.forEach(e => { byTxn[e.txn_id] = e; });
+  const revd = new Set(data.ledger.filter(e => e.reverses).map(e => e.reverses));
+  data.payments = data.ledger.filter(e => ['payment','deposit_payment','deposit','refund','deposit_refund'].includes(e.type)).map(e => ({
+    txn_id: e.txn_id, receipt_no: e.receipt_no || null, date: e.date, customer_id: e.customer_id, rental_id: e.rental_id ?? null, unit_number: e.unit_number ?? null,
+    type: e.type, method: e.method || null, amount_cents: (LEDGER_TYPES[e.type].cash || 1) * e.amount_cents, reference: e.reference || e.ref || null, reversed: revd.has(e.txn_id), recorded_by: e.actor || null
+  }));
+  data.payments_note = 'payments is a read-only list built from the ledger (money received is positive, money paid out negative, in cents). Importing a backup restores payments from the ledger, not from this list.';
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -5444,8 +5606,10 @@ async function importData(event) {
       async () => {
         const stores = ['customers','units','rentals','ledger','payments','notes','documents','activity_log','settings','waiting_list','unit_history','calendar_events'];
         for (const store of stores) {
-          if (!Array.isArray(data[store])) continue;
-          for (const item of data[store]) {
+          // 'payments' in new backups is a list made from the ledger; older backups' legacy records are in legacy_payments
+          const src = store === 'payments' ? (data.legacy_payments || (Array.isArray(data.payments) && data.payments.some(p => p.payment_id != null) ? data.payments : null)) : data[store];
+          if (!Array.isArray(src)) continue;
+          for (const item of src) {
             // Ledger entries are never overwritten: one already here with the same transaction is kept
             if (store === 'ledger') await txRun(['ledger'], t => t.addOnce('ledger', item)).catch(()=>{});
             else await txPut(store, item).catch(()=>{});
@@ -5692,11 +5856,12 @@ function renderCalendar() {
     const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const isToday = dateStr === todayStr;
     const isSelected = dateStr === calSelectedDate;
-    const dots = (evMap[dateStr] || []).slice(0,4).map(t => {
+    const dayEv = evMap[dateStr] || [];
+    const dots = dayEv.slice(0,4).map(t => {
       const cls = t === 'due' ? 'cal-dot-due' : t === 'reminder' ? 'cal-dot-reminder' : t === 'task' ? 'cal-dot-task' : 'cal-dot-event';
       return `<span class="cal-dot ${cls}"></span>`;
-    }).join('');
-    html += `<div class="cal-day${isToday?' today':''}${isSelected?' selected':''}" onclick="calSelectDay('${dateStr}')">
+    }).join('') + (dayEv.length > 4 ? `<span class="cal-more">+${dayEv.length - 4} more</span>` : '');
+    html += `<div class="cal-day${isToday?' today':''}${isSelected?' selected':''}" onclick="calSelectDay('${dateStr}')"${dayEv.length ? ` title="${dayEv.length} event${dayEv.length !== 1 ? 's' : ''}" data-count="${dayEv.length}"` : ''}>
       <div class="cal-day-num">${d}</div>
       <div>${dots}</div>
     </div>`;
@@ -6342,6 +6507,12 @@ function wizardSaveNewCustomer() {
   updateWizardUI();
 }
 
+// Emergency contact shown in step 3: what was typed, else what the customer already has on file
+function wizardEC() {
+  if (wizardState.ec) return wizardState.ec;
+  const c = wizardState.customerId && wizardState.customerId !== 'new' ? (allCustomers || []).find(x => x.customer_id === wizardState.customerId) : null;
+  return { name: c?.ec_name || wizardState.newCustomerData?.ec_name || '', phone: c?.ec_phone || wizardState.newCustomerData?.ec_phone || '' };
+}
 function renderWizardStep3(body, footer) {
   const unit = allUnits.find(u => u.unit_id === wizardState.unitId);
   const today = isoToday();
@@ -6367,6 +6538,12 @@ function renderWizardStep3(body, footer) {
     <div id="proration-panel" style="background:var(--brand-tint);border:1px solid var(--brand-tint-2);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;">
       <div style="font-weight:700;font-size:14px;color:var(--brand-ink);margin-bottom:10px;display:flex;align-items:center;gap:8px;"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Proration Calculator</div>
       <div id="proration-body" style="font-size:13px;color:var(--text-secondary);">Enter move-in date and monthly rate to see proration.</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label for="wz-ec-name">Emergency Contact Name</label>
+        <input type="text" class="form-control" id="wz-ec-name" autocomplete="off" value="${escAttr(wizardEC().name)}"></div>
+      <div class="form-group"><label for="wz-ec-phone">Emergency Contact Phone</label>
+        <input type="tel" class="form-control" id="wz-ec-phone" autocomplete="off" value="${escAttr(wizardEC().phone)}"></div>
     </div>
     <div class="form-group"><label>Notes</label>
       <textarea class="form-control" id="wz-notes" placeholder="Any notes about this rental agreement…">${wizardState.notes||''}</textarea></div>
@@ -6425,6 +6602,7 @@ function wizardSaveStep3() {
   wizardState.rate = fromCents(toCents(rate));
   wizardState.deposit = fromCents(toCents(document.getElementById('wz-dep').value));
   wizardState.notes = document.getElementById('wz-notes').value.trim();
+  wizardState.ec = { name: document.getElementById('wz-ec-name').value.trim(), phone: document.getElementById('wz-ec-phone').value.trim() };
   wizardNext();
 }
 
@@ -6465,7 +6643,8 @@ function renderWizardStep4(body, footer) {
     </div>
     <div class="form-group">
       <label>Payment Date</label>
-      <input type="date" class="form-control" id="wz-pay-date" value="${isoToday()}" max="${isoToday()}">
+      <input type="date" class="form-control" id="wz-pay-date" value="${wizardState.moveIn && wizardState.moveIn < isoToday() ? wizardState.moveIn : isoToday()}" max="${isoToday()}">
+      <div class="form-hint">Defaults to the move-in date.</div>
     </div>
     <div class="form-group">
       <label>Reference / Check #</label>
@@ -6473,10 +6652,9 @@ function renderWizardStep4(body, footer) {
     </div>
   `;
   footer.innerHTML += `
-    <!-- Placeholder: no action yet. Will be wired to Stripe later (hook: #wizard-collect-payment-btn). -->
-    <button type="button" class="btn btn-gold" id="wizard-collect-payment-btn" title="Card payments coming soon"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Collect Payment</button>
+    <!-- #wizard-collect-payment-btn is the hook for card payments (Stripe) later -->
     <button class="btn btn-secondary" onclick="wizardSkipPayment()">Skip Payment <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
-    <button class="btn btn-primary" onclick="wizardSaveStep4()">Next: Confirm <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    <button class="btn btn-primary" id="wizard-collect-payment-btn" onclick="wizardSaveStep4()"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Collect Payment &amp; Continue</button>
   `;
 }
 
@@ -6497,6 +6675,7 @@ function wizardSaveStep4() {
       rentPaid, depPaid, date,
       ref: document.getElementById('wz-pay-ref').value.trim()
     };
+    toast(`Payment of $${fmt(rentPaid + depPaid)} added. It is saved with a receipt when you confirm the rental.`);
   } else {
     wizardState.initialPayment = null;
   }
@@ -6522,9 +6701,11 @@ function renderWizardStep5(body, footer) {
         <div><strong>Name:</strong> ${wizardState.customerName||'—'}</div>
         <div><strong>Move-In:</strong> ${fmtDate(wizardState.moveIn)}</div>
         <div><strong>First Due:</strong> ${fmtDate(wizardState.dueDate)}</div>
+        ${wizardState.ec && (wizardState.ec.name || wizardState.ec.phone) ? `<div><strong>Emergency Contact:</strong> ${escHtml(wizardState.ec.name || '')}${wizardState.ec.phone ? ' · ' + escHtml(wizardState.ec.phone) : ''}</div>` : ''}
         ${wizardState.notes ? `<div><strong>Notes:</strong> ${escHtml(wizardState.notes)}</div>` : ''}
       </div></div>
       ${pay ? `<div class="card" style="grid-column:1/-1;"><div class="card-body">
+        <div class="alert alert-success" id="wz-pay-confirm" style="margin-bottom:10px;"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg> Payment collected: <strong>$${fmt(pay.rentPaid + pay.depPaid)}</strong>. It is saved to the ledger with a receipt when you confirm.</div>
         <div style="font-weight:700;margin-bottom:10px;"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Initial Payment</div>
         <div style="display:flex;gap:24px;flex-wrap:wrap;">
           <div>Rent Collected: <strong style="color:var(--green);">$${fmt(pay.rentPaid)}</strong></div>
@@ -6563,12 +6744,15 @@ async function confirmRental() {
       let customerName = wizardState.customerName;
       if (customerId === 'new') {
         const nc = { ...wizardState.newCustomerData, status: 'active', created_at: today };
+        if (wizardState.ec) { nc.ec_name = wizardState.ec.name; nc.ec_phone = wizardState.ec.phone; }
         customerId = await t.add('customers', nc);
         customerName = `${nc.first_name} ${nc.last_name}`;
         await t.log(customerId, `New customer created: ${nc.first_name} ${nc.last_name}`);
       } else {
         const c = await t.get('customers', customerId);
-        if (c && c.status !== 'active') await t.put('customers', { ...c, status: 'active' });
+        const ec = wizardState.ec;
+        const ecChanged = ec && (ec.name !== (c?.ec_name || '') || ec.phone !== (c?.ec_phone || '')) && (ec.name || ec.phone);
+        if (c && (c.status !== 'active' || ecChanged)) await t.put('customers', { ...c, status: 'active', ...(ecChanged ? { ec_name: ec.name, ec_phone: ec.phone } : {}) });
       }
       const rental = {
         customer_id: customerId, unit_id: unitId,
@@ -7273,7 +7457,7 @@ function renderWaitingList() {
 }
 
 function openWaitingListModal(wlId) {
-  getUnitSizes().then(list => { refreshSizeOptions(list); if (wlId) { const e = allWaitingList.find(x => x.wl_id === wlId); if (e) document.getElementById('wl-unit-size').value = e.preferred_size || ''; } });
+  Promise.all([getUnitSizes(), txGetAll('units')]).then(([list, units]) => { refreshSizeOptions(list, units); if (wlId) { const e = allWaitingList.find(x => x.wl_id === wlId); if (e) document.getElementById('wl-unit-size').value = e.preferred_size || ''; } });
   document.getElementById('wl-modal-title').textContent = wlId ? 'Edit Waiting List Entry' : 'Add to Waiting List';
   document.getElementById('wl-id').value = wlId || '';
   document.getElementById('wl-additional-phones').innerHTML = '';
@@ -7509,30 +7693,12 @@ async function getLateFeeSetting() {
   const amt = parseFloat(rec?.value);
   return isNaN(amt) ? 20 : amt; // 20 matches the Settings field's default
 }
+// The button always opens the late fee form: for past-due rent it adds that period's fee;
+// otherwise staff can add a manual late fee with an amount and a reason. No dead end.
 async function addManualLateFee(rentalId) {
-  const fee = await getLateFeeSetting();
-  if (!(fee > 0)) { toast('Set a Late Fee Amount above $0 in Settings → Billing Defaults first.', 'error'); return; }
-  await refreshFinance();
   const rental = await txGet('rentals', rentalId);
   if (!rental) { toast('Rental not found.', 'error'); return; }
-  const unit = await txGet('units', rental.unit_id);
-  // A late fee belongs to one billing period: the oldest past-due rent on this unit
-  const fr = finRental(rentalId);
-  const rentDue = fr.charges.filter(ch => ch.e.type === 'rent' && ch.remaining > 0 && (ch.e.due_date || ch.e.date) < isoToday()).sort((a, b) => a.e.period < b.e.period ? -1 : 1);
-  if (!rentDue.length) { toast('Nothing on this unit is past due, so no late fee applies.', 'error'); return; }
-  const period = rentDue[0].e.period;
-  const key = `late:${rentalId}:${period}`;
-  if (allLedger.some(e => e.idem_key === key)) { toast(`A late fee was already charged for rent due ${fmtDate(period)}.`, 'error'); return; }
-  confirmAction('Add Late Fee?', `Add a $${fmt(fee)} late fee to Unit #${unit?.unit_number||'?'} for rent due ${fmtDate(period)}? It will be added to the amount owed.`, async () => {
-    const e = makeEntry('late_fee', { customer_id: rental.customer_id, rental_id: rentalId, unit_id: rental.unit_id, unit_number: unit?.unit_number, date: isoToday(), period, amount_cents: toCents(fee), description: `Late fee for rent due ${fmtDate(period)}, added by ${currentUser?.name || 'staff'}`, idem_key: key });
-    const id = await txRun(['ledger','activity_log'], async t => {
-      const r = await t.addOnce('ledger', e);
-      if (r != null) await t.log(rental.customer_id, `$${fmt(fee)} late fee added to Unit #${unit?.unit_number||'?'} by ${currentUser?.name || 'Staff'}.`);
-      return r;
-    });
-    toast(id != null ? `$${fmt(fee)} late fee added.` : 'A late fee for that period already exists.', id != null ? 'success' : 'error');
-    await afterFinancialChange(rental.customer_id);
-  }, '⚠️', 'Add Late Fee', 'btn-primary');
+  return openLedgerEntryModal(rental.customer_id, 'late_fee', rentalId);
 }
 
 // =================== EDIT BALANCE ========================
