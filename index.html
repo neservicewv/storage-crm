@@ -7477,13 +7477,43 @@ function renderWizardStep2(body, footer) {
     <div id="wizard-customer-content"></div>
   `;
   renderWizardCustomerContent();
-  if (wizardState.customerId) footer.innerHTML += `<button class="btn btn-primary" onclick="wizardNext()">Next: Rental Info <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>`;
+  // New customer: Next checks the form and keeps it (no separate "Use This Customer" step)
+  if (wizardState.customerMode === 'new') footer.innerHTML += `<button class="btn btn-primary" onclick="if (wizardSaveNewCustomer()) wizardNext()">Next: Rental Info <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>`;
+  else if (wizardState.customerId && wizardState.customerId !== 'new') footer.innerHTML += `<button class="btn btn-primary" onclick="wizardNext()">Next: Rental Info <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>`;
 }
 
 function wizardSetCustomerMode(mode) {
   wizardState.customerMode = mode;
-  if (mode === 'existing') wizardState.newCustomerData = null;
+  if (mode === 'existing') {
+    wizardState.newCustomerData = null; wizardState.dlData = null;
+    if (wizardState.customerId === 'new') { wizardState.customerId = null; wizardState.customerName = ''; }
+  }
   updateWizardUI();
+}
+
+// Driver's license photo for a new customer made in the move-in wizard.
+// Kept on wizardState (not the customer record) and saved to Documents when the move-in is confirmed.
+function wizardDLSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    wizardState.dlData = e.target.result;
+    const img = document.getElementById('wz-dl-img');
+    const prev = document.getElementById('wz-dl-preview');
+    if (img) img.src = wizardState.dlData;
+    if (prev) prev.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function wizardClearDL() {
+  wizardState.dlData = null;
+  const img = document.getElementById('wz-dl-img');
+  const prev = document.getElementById('wz-dl-preview');
+  if (img) img.src = '';
+  if (prev) prev.style.display = 'none';
+  ['wz-dl-camera', 'wz-dl-file'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 }
 
 function renderWizardCustomerContent() {
@@ -7500,7 +7530,18 @@ function renderWizardCustomerContent() {
         <div class="form-group"><label>Email</label><input type="email" class="form-control" id="wz-email" value="${wizardState.newCustomerData?.email||''}"></div>
       </div>
       <div class="form-group addr-fieldset"><label class="addr-legend">Mailing Address</label>${addrFieldsHtml('wz-addr', wizardState.newCustomerData || { address_state: facilityState() })}</div>
-      <button class="btn btn-outline-green" onclick="wizardSaveNewCustomer()"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Use This Customer</button>
+      <!-- Driver's License Photo (same as the Add Customer form) -->
+      <div class="form-group" style="border:1.5px dashed var(--border);border-radius:var(--radius);padding:16px;background:var(--bg);">
+        <label style="display:block;margin-bottom:8px;"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Driver's License Photo <span style="font-weight:400;color:var(--text-muted);">(optional — auto-saved to Documents)</span></label>
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <label class="btn btn-xs btn-secondary" style="cursor:pointer;margin:0;"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Use Camera<input type="file" id="wz-dl-camera" accept="image/*" capture="environment" style="display:none;" onchange="wizardDLSelected(event)"></label>
+          <label class="btn btn-xs btn-secondary" style="cursor:pointer;margin:0;"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Upload File<input type="file" id="wz-dl-file" accept="image/*" style="display:none;" onchange="wizardDLSelected(event)"></label>
+        </div>
+        <div id="wz-dl-preview" style="display:${wizardState.dlData ? 'block' : 'none'};">
+          <img id="wz-dl-img" src="${wizardState.dlData || ''}" alt="Driver's License" style="max-width:100%;max-height:200px;border-radius:6px;border:1px solid var(--border);">
+          <br><button type="button" class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="wizardClearDL()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Remove</button>
+        </div>
+      </div>
     `;
   } else {
     const customers = allCustomers.filter(c => c.status === 'active');
@@ -7543,20 +7584,29 @@ function wizardPickCustomer(id, name) {
   updateWizardUI();
 }
 
+// Placeholder: will open a Stripe card payment for the amount on step 4. Does nothing yet.
+function wizardMakePayment() {
+  toast('Card payments are coming soon. For now, record the payment with Collect Payment & Continue.', 'info');
+}
+
 function wizardSaveNewCustomer() {
   const first = document.getElementById('wz-first').value.trim();
   const last = document.getElementById('wz-last').value.trim();
   const phone = document.getElementById('wz-phone').value.trim();
-  if (!first || !last || !phone) { toast('First name, last name, and phone are required.', 'error'); return; }
-  const wzAddr = readAddr('wz-addr'); if (!wzAddr) return;
+  if (!first || !last || !phone) {
+    toast('First name, last name, and phone are required.', 'error');
+    const el = document.getElementById(!first ? 'wz-first' : !last ? 'wz-last' : 'wz-phone');
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true });
+    return false;
+  }
+  const wzAddr = readAddr('wz-addr'); if (!wzAddr) return false;
   wizardState.newCustomerData = { ...wzAddr,
     first_name: first, last_name: last, phone,
     email: document.getElementById('wz-email').value.trim(),
   };
   wizardState.customerId = 'new';
   wizardState.customerName = `${first} ${last}`;
-  toast(`Customer "${first} ${last}" ready.`);
-  updateWizardUI();
+  return true;
 }
 
 // Emergency contact shown in step 3: what was typed, else what the customer already has on file
@@ -7707,7 +7757,8 @@ function renderWizardStep4(body, footer) {
     </div>
   `;
   footer.innerHTML += `
-    <!-- #wizard-collect-payment-btn is the hook for card payments (Stripe) later -->
+    <!-- #wizard-make-payment-btn is the placeholder for charging this amount by card (Stripe) later -->
+    <button class="btn btn-secondary" id="wizard-make-payment-btn" onclick="wizardMakePayment()"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Make Payment</button>
     <button class="btn btn-secondary" onclick="wizardSkipPayment()">Skip Payment <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
     <button class="btn btn-primary" id="wizard-collect-payment-btn" onclick="wizardSaveStep4()"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Collect Payment &amp; Continue</button>
   `;
@@ -7794,7 +7845,7 @@ async function confirmRental() {
     const facility = receiptFacility();
     await refreshFinance();
     const priorBal = wizardState.customerId !== 'new' ? finCustomer(wizardState.customerId).balance : 0;
-    const result = await txRun(['customers','rentals','units','ledger','settings','activity_log','unit_history','waiting_list'], async t => {
+    const result = await txRun(['customers','rentals','units','ledger','settings','activity_log','unit_history','waiting_list','documents'], async t => {
       let customerId = wizardState.customerId;
       let customerName = wizardState.customerName;
       if (customerId === 'new') {
@@ -7803,6 +7854,18 @@ async function confirmRental() {
         customerId = await addCustomerTx(t, nc);
         customerName = `${nc.first_name} ${nc.last_name}`;
         await t.log(customerId, `New customer created: ${nc.first_name} ${nc.last_name}`);
+        if (wizardState.dlData) {
+          const dlDate = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+          await t.add('documents', {
+            customer_id: customerId,
+            doc_type: 'drivers_license',
+            name: `Driver's License: ${dlDate}`,
+            data: wizardState.dlData,
+            mime_type: (wizardState.dlData.match(/^data:([^;]+);/) || [])[1] || 'image/jpeg',
+            size: Math.round(wizardState.dlData.length * 0.75),
+            uploaded_at: Date.now()
+          });
+        }
       } else {
         const c = await t.get('customers', customerId);
         const ec = wizardState.ec;
