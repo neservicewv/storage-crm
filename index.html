@@ -137,11 +137,13 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
   gap: 10px;
   min-height: 76px;
 }
-#sidebar-logo img { max-width: 100%; max-height: 52px; object-fit: contain; background: #fff; padding: 6px 10px; border-radius: 10px; }
+#sidebar-logo img { max-width: 100%; max-height: 52px; object-fit: contain; background: #fff; padding: 6px 10px; border-radius: 10px; flex-shrink: 0; }
+#sidebar-logo.has-logo.has-name img { max-width: 46%; }
 #sidebar-logo .biz-mark { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,0.1); color: var(--cyan); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 #sidebar-logo .biz-mark .ic { width: 20px; height: 20px; }
 #sidebar-logo .biz-name { color: #fff; font-weight: 700; font-size: 15px; line-height: 1.25; word-break: break-word; }
-#sidebar-logo.has-logo .biz-name, #sidebar-logo.has-logo .biz-mark { display: none; }
+#sidebar-logo.has-logo .biz-mark, #sidebar-logo.has-logo:not(.has-name) .biz-name { display: none; }
+#sidebar-logo.has-logo .biz-name { min-width: 0; overflow-wrap: anywhere; }
 #sidebar-logo:not(.has-logo) img { display: none; }
 .login-brand-name { font-size: 26px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
 .login-card.has-logo .login-brand-name { display: none; }
@@ -3315,7 +3317,9 @@ function receiptFacility() {
 function receiptHtml(e) {
   const byTxn = FIN ? FIN.byTxn : {};
   const rc = e.receipt || {};
-  const f = rc.facility || receiptFacility();
+  // The header always shows the business name currently in Settings. Address and phone come from when the receipt was made.
+  const cur = receiptFacility(), snap = rc.facility || {};
+  const f = { name: cur.name, address: snap.address || cur.address, phone: snap.phone || cur.phone };
   const rev = FIN ? FIN.entries.find(x => x.reverses === e.txn_id) : null;
   const created = new Date(e.created_at || Date.now());
   const title = e.type === 'deposit' ? 'Security Deposit Receipt' : e.type === 'deposit_refund' ? 'Deposit Refund Receipt' : e.type === 'refund' ? 'Refund Receipt' : 'Payment Receipt';
@@ -5330,11 +5334,30 @@ async function runReport(type) {
   el.scrollIntoView({ behavior: 'smooth' });
 }
 
+// Business header for printed reports: name on the left, logo + address + phone on the right, all black and white.
+function reportPrintHeader(title) {
+  const f = receiptFacility(), b = loadCachedBranding() || {};
+  const logo = b.logo || '';
+  const printed = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return `<header class="rp-head">
+    <div class="rp-left"><div class="rp-biz">${escHtml(f.name)}</div><h1 class="rp-title">${escHtml(title)}</h1><div class="rp-date">Printed ${escHtml(printed)}</div></div>
+    <div class="rp-right">${logo ? `<img class="rp-logo" src="${escHtml(logo)}" alt="">` : ''}
+      ${f.address ? `<div>${escHtml(f.address)}</div>` : ''}${f.phone ? `<div>${escHtml(f.phone)}</div>` : ''}${f.email ? `<div>${escHtml(f.email)}</div>` : ''}</div>
+  </header>`;
+}
+const REPORT_PRINT_CSS = `*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:20px;color:#000;background:#fff}
+.rp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:2px solid #000;padding-bottom:12px;margin-bottom:18px}
+.rp-biz{font-size:22px;font-weight:800;color:#000}.rp-title{font-size:18px;margin:4px 0 2px;color:#000}.rp-date{font-size:12px;color:#000}
+.rp-right{text-align:right;font-size:13px;line-height:1.45;color:#000;max-width:45%}.rp-logo{display:block;margin:0 0 6px auto;max-height:64px;max-width:200px;object-fit:contain;filter:grayscale(1)}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:8px;text-align:left;color:#000}th{background:#eee;font-size:12px;text-transform:uppercase}
+.ic{display:none}button{display:none}`;
 function printReport() {
   const content = document.getElementById('report-body').innerHTML;
   const title = document.getElementById('report-title').textContent;
-  const w = window.open('','_blank','width=900,height=700');
-  w.document.write(`<html><head><title>${title}</title><style>body{font-family:sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:8px;text-align:left;}th{background:#f5f5f5;font-size:12px;text-transform:uppercase;}@media print{button{display:none;}}</style></head><body><h2>${title}</h2>${content}<scr'+'ipt>window.print();setTimeout(()=>window.close(),500);<\/script></body></html>`);
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) { toast('Allow pop-ups to print the report.', 'error'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>${REPORT_PRINT_CSS}</style></head><body>${reportPrintHeader(title)}${content}<scr` + `ipt>window.onload=function(){window.onafterprint=function(){window.close();};window.print();};<\/script></body></html>`);
   w.document.close();
 }
 
@@ -5355,7 +5378,7 @@ function applyBranding(b) {
   const navImg = document.getElementById('nav-logo-img');
   const side = document.getElementById('sidebar-logo');
   if (navImg) { navImg.src = logo; navImg.alt = name + ' logo'; }
-  if (side) side.classList.toggle('has-logo', !!logo);
+  if (side) { side.classList.toggle('has-logo', !!logo); side.classList.toggle('has-name', !!(b.name || '').trim()); }
   const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
   set('nav-biz-name', name);
   set('login-footer-name', APP_NAME);
