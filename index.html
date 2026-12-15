@@ -301,6 +301,19 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .card-title { font-size: 15px; font-weight: 700; flex: 1; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
 .card-title .ic { color: var(--brand-ink); }
 .card-body { padding: 20px; }
+/* =================== SETTINGS SECTIONS (collapsible) =================== */
+#page-settings .page-header { max-width: 900px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.settings-acc-tools { display: flex; gap: 8px; }
+#settings-sections { display: flex; flex-direction: column; gap: 12px; max-width: 900px; }
+#settings-sections > .card { grid-column: auto !important; }
+.acc-card > .card-header { cursor: pointer; user-select: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.acc-card > .card-header:hover { background: var(--bg-hover, rgba(10,23,78,0.03)); }
+.acc-card > .card-header:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: -2px; }
+.acc-card:not(.open) > .card-header { border-bottom: none; border-radius: var(--radius-lg); }
+.acc-card:not(.open) > .card-body { display: none; }
+.acc-card:not(.open) > .card-header > :not(.card-title):not(.acc-chev) { display: none; }
+.acc-chev { width: 20px; height: 20px; flex: none; color: var(--text-secondary); transition: transform var(--transition); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.acc-card.open .acc-chev { transform: rotate(90deg); }
 .card[onclick] { transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition); }
 .card[onclick]:hover { border-color: var(--brand-tint-2); box-shadow: 0 6px 18px rgba(10,23,78,0.08); transform: translateY(-1px); }
 
@@ -1015,10 +1028,6 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   .step-line { margin: 0 4px; }
   .step-circle { width: 28px; height: 28px; font-size: 12px; }
 
-  /* Settings grid */
-  #page-settings > div[style*="grid-template-columns:1fr 1fr"] {
-    grid-template-columns: 1fr !important;
-  }
 
   /* Profile overview grid */
   #profile-tab-overview > div[style*="grid-template-columns:1fr 1fr"] {
@@ -1600,8 +1609,12 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
       <div id="page-settings" class="page">
         <div class="page-header">
           <div class="page-title">Settings</div>
+          <div class="settings-acc-tools">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="setAllSettingsSections(true)">Open All</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="setAllSettingsSections(false)">Close All</button>
+          </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1100px;">
+        <div id="settings-sections">
           <div class="card">
             <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>Business Information</span></div>
             <div class="card-body">
@@ -5945,6 +5958,7 @@ function removeLogo() {
 
 // =================== SETTINGS ========================
 async function loadSettings() {
+  initSettingsSections();
   renderUsersTable();
   const settings = {};
   const all = await txGetAll('settings');
@@ -5971,6 +5985,55 @@ async function loadSettings() {
   const pricingCard = document.getElementById('unit-pricing-card');
   if (pricingCard) pricingCard.style.display = (currentUser?.role === 'admin') ? '' : 'none';
   if (currentUser?.role === 'admin') await renderUnitSizes();
+}
+
+// =================== SETTINGS SECTIONS (collapsible) ========
+// Every card inside #settings-sections becomes a header you click to open
+// or close. New cards added later get this automatically. Which sections
+// are open is remembered on this device.
+const SETTINGS_OPEN_KEY = 'storvanna_settings_open';
+function settingsSectionKey(card) {
+  return card.id || (card.querySelector('.card-title')?.textContent || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+function getOpenSettingsSections() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_OPEN_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveOpenSettingsSections() {
+  const open = [...document.querySelectorAll('#settings-sections > .acc-card.open')].map(settingsSectionKey);
+  localStorage.setItem(SETTINGS_OPEN_KEY, JSON.stringify(open));
+}
+function setSettingsSectionOpen(card, open) {
+  card.classList.toggle('open', open);
+  const hdr = card.querySelector(':scope > .card-header');
+  if (hdr) hdr.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function initSettingsSections() {
+  const openKeys = getOpenSettingsSections();
+  document.querySelectorAll('#settings-sections > .card').forEach(card => {
+    const hdr = card.querySelector(':scope > .card-header');
+    if (!hdr) return;
+    if (!card.classList.contains('acc-card')) {
+      card.classList.add('acc-card');
+      hdr.setAttribute('role', 'button');
+      hdr.setAttribute('tabindex', '0');
+      hdr.insertAdjacentHTML('beforeend', '<svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>');
+      const toggle = () => { setSettingsSectionOpen(card, !card.classList.contains('open')); saveOpenSettingsSections(); };
+      hdr.addEventListener('click', e => {
+        // Buttons in the header (Add User, Run Check) keep working without toggling
+        if (e.target.closest('button, a, input, select, textarea, label')) return;
+        toggle();
+      });
+      hdr.addEventListener('keydown', e => {
+        if (e.target !== hdr) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+    }
+    setSettingsSectionOpen(card, openKeys.includes(settingsSectionKey(card)));
+  });
+}
+function setAllSettingsSections(open) {
+  document.querySelectorAll('#settings-sections > .acc-card').forEach(c => setSettingsSectionOpen(c, open));
+  saveOpenSettingsSections();
 }
 
 // =================== USER MANAGEMENT ========================
