@@ -431,6 +431,10 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .cal-day-num { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
 .cal-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 1px 1px 0; }
 .cal-dot-due { background: #DC2626; }
+.addr-fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px 2px; }
+.addr-legend { font-weight: 700; margin-bottom: 8px; display: block; }
+.form-row.addr-row { display: grid; grid-template-columns: 2fr 1.4fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .form-row.addr-row { grid-template-columns: 1fr 1fr; } .form-row.addr-row .addr-city { grid-column: 1 / -1; } }
 .mio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
 .mio-grid th { white-space: nowrap; }
 .occ-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
@@ -1585,10 +1589,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
                 <label>Phone Number</label>
                 <input type="text" class="form-control" id="set-biz-phone" value="" placeholder="(555) 555-5555">
               </div>
-              <div class="form-group">
-                <label>Address</label>
-                <input type="text" class="form-control" id="set-biz-addr" value="">
-              </div>
+              <div class="form-group addr-fieldset"><label class="addr-legend">Facility Address</label><div class="addr-group" data-addr="set-biz-addr" data-addr-static></div></div>
               <div class="form-group">
                 <label>Email</label>
                 <input type="email" class="form-control" id="set-biz-email" value="">
@@ -1855,7 +1856,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
         <div id="nc-additional-phones"></div>
         <button type="button" class="btn btn-xs btn-outline-green" style="margin-top:6px;" onclick="addPhoneField('nc-additional-phones')"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add More</button>
       </div>
-      <div class="form-group"><label>Mailing Address</label><input type="text" class="form-control" id="nc-addr" placeholder="Street, City, State, ZIP"></div>
+      <div class="form-group addr-fieldset"><label class="addr-legend">Mailing Address</label><div class="addr-group" data-addr="nc-addr" data-addr-static></div></div>
       <div class="form-row">
         <div class="form-group"><label>Emergency Contact Name</label><input type="text" class="form-control" id="nc-ec-name" placeholder="Full Name"></div>
         <div class="form-group"><label>Emergency Contact Phone</label><input type="tel" class="form-control" id="nc-ec-phone" placeholder="(000) 000-0000"></div>
@@ -1906,7 +1907,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
         <div id="ec-additional-phones"></div>
         <button type="button" class="btn btn-xs btn-outline-green" style="margin-top:6px;" onclick="addPhoneField('ec-additional-phones')"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add More</button>
       </div>
-      <div class="form-group"><label>Mailing Address</label><input type="text" class="form-control" id="ec-addr"></div>
+      <div class="form-group addr-fieldset"><label class="addr-legend">Mailing Address</label><div class="addr-group" data-addr="ec-addr" data-addr-static></div></div>
       <div class="form-row">
         <div class="form-group"><label>Emergency Contact Name</label><input type="text" class="form-control" id="ec-ec-name"></div>
         <div class="form-group"><label>Emergency Contact Phone</label><input type="tel" class="form-control" id="ec-ec-phone"></div>
@@ -3170,6 +3171,68 @@ async function migrateToLedger() {
 }
 
 // =================== RECEIPTS ========================
+// ---- Addresses: street, city, state (dropdown) and ZIP are separate fields everywhere ----
+const US_STATES = [['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['DC','District of Columbia'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming'],['PR','Puerto Rico'],['GU','Guam'],['VI','U.S. Virgin Islands'],['AS','American Samoa'],['MP','Northern Mariana Islands']];
+// The four fields; ids are <prefix>-street, -city, -state, -zip
+function addrFieldsHtml(prefix, a) {
+  a = addrParts(a);
+  return `<div class="addr-group" data-addr="${prefix}">
+    <div class="form-group"><label for="${prefix}-street">Street Number and Name</label><input type="text" class="form-control" id="${prefix}-street" autocomplete="street-address" placeholder="e.g. 123 Main Street" value="${escAttr(a.street)}"></div>
+    <div class="form-row addr-row">
+      <div class="form-group addr-city"><label for="${prefix}-city">City</label><input type="text" class="form-control" id="${prefix}-city" autocomplete="address-level2" value="${escAttr(a.city)}"></div>
+      <div class="form-group addr-state"><label for="${prefix}-state">State</label><select class="form-control" id="${prefix}-state" autocomplete="address-level1">${stateOptions(a.state)}</select></div>
+      <div class="form-group addr-zip"><label for="${prefix}-zip">ZIP</label><input type="text" class="form-control" id="${prefix}-zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="12345" value="${escAttr(a.zip)}"></div>
+    </div>
+  </div>`;
+}
+function stateOptions(sel) {
+  return '<option value="">State…</option>' + US_STATES.map(([c, n]) => `<option value="${c}"${c === sel ? ' selected' : ''}>${c} – ${n}</option>`).join('');
+}
+// Structured parts of a record's address. Older records have one free-text line: split it when it
+// looks like "Street, City, ST 12345", otherwise keep it all in the street field so nothing is lost.
+function addrParts(a) {
+  if (!a) return { street: '', city: '', state: '', zip: '' };
+  if (typeof a === 'string') a = { address: a };
+  if (a.address_street != null || a.address_city != null || a.address_state != null || a.address_zip != null)
+    return { street: a.address_street || '', city: a.address_city || '', state: a.address_state || '', zip: a.address_zip || '' };
+  const line = String(a.address || '').trim();
+  const m = line.match(/^(.*?),\s*([^,]+?),?\s+([A-Za-z]{2})\.?,?\s*(\d{5}(?:-\d{4})?)?\s*$/);
+  if (m && US_STATES.some(([c]) => c === m[3].toUpperCase())) return { street: m[1].trim(), city: m[2].trim(), state: m[3].toUpperCase(), zip: m[4] || '' };
+  return { street: line, city: '', state: '', zip: '' };
+}
+function formatAddress(p) {
+  p = addrParts(p);
+  const cityLine = [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return [p.street, cityLine].filter(Boolean).join(', ');
+}
+// Reads the four fields. Returns null (with a message shown) when the ZIP is not valid.
+function readAddr(prefix) {
+  const v = id => (document.getElementById(`${prefix}-${id}`)?.value || '').trim();
+  const p = { street: v('street'), city: v('city'), state: v('state'), zip: v('zip') };
+  if (p.zip && !/^\d{5}(-\d{4})?$/.test(p.zip)) { toast('Enter a 5-digit ZIP code (or ZIP+4, like 12345-6789).', 'error'); document.getElementById(`${prefix}-zip`)?.focus(); return null; }
+  const rec = { address_street: p.street, address_city: p.city, address_state: p.state, address_zip: p.zip };
+  rec.address = formatAddress(rec);
+  return rec;
+}
+function fillAddr(prefix, rec, defaultState) {
+  const p = addrParts(rec);
+  const set = (id, val) => { const el = document.getElementById(`${prefix}-${id}`); if (el) el.value = val; };
+  set('street', p.street); set('city', p.city); set('state', p.state || (!p.street && !p.city ? (defaultState || '') : '')); set('zip', p.zip);
+}
+// New customers default to the facility's state
+function facilityState() { return addrParts(window._facility?.addressParts || window._facility?.address || '').state || ''; }
+// ZIP field: digits and one dash only
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (!(el instanceof HTMLInputElement) || !/-zip$/.test(el.id)) return;
+  const v = el.value.replace(/[^\d-]/g, '').replace(/^(\d{5})(\d)/, '$1-$2').slice(0, 10);
+  if (v !== el.value) el.value = v;
+}, true);
+
+// Static forms (Settings, New Customer, Edit Customer) get their address fields drawn once at load
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-addr-static]').forEach(el => { el.outerHTML = addrFieldsHtml(el.dataset.addr, null); });
+});
 function receiptFacility() {
   const b = loadCachedBranding() || {}, f = window._facility || {};
   return { name: (f.name || b.name || '').trim() || APP_NAME, phone: f.phone || '', address: f.address || '', email: f.email || '' };
@@ -4337,7 +4400,7 @@ async function renderProfileOverview() {
             <dt>Name</dt><dd>${c.first_name} ${c.last_name}</dd>
             <dt>Phone</dt><dd><a href="tel:${c.phone}">${c.phone||'—'}</a></dd>
             <dt>Email</dt><dd>${c.email ? `<a href="mailto:${c.email}">${c.email}</a>` : '—'}</dd>
-            <dt>Address</dt><dd>${c.address||'—'}</dd>
+            <dt>Address</dt><dd>${escHtml(formatAddress(c)) || '—'}</dd>
             <dt>EC Name</dt><dd>${c.ec_name||'—'}</dd>
             <dt>EC Phone</dt><dd>${c.ec_phone ? `<a href="tel:${c.ec_phone}">${c.ec_phone}</a>` : '—'}</dd>
             <dt>Customer Since</dt><dd>${c.created_at ? fmtDate(c.created_at) : '—'}</dd>
@@ -5231,7 +5294,7 @@ async function syncBrandingFromDB() {
   const m = {};
   all.forEach(x => m[x.key] = x.value);
   applyBranding({ name: m.biz_name || '', logo: m.biz_logo || '' });
-  window._facility = { name: m.biz_name || '', phone: m.biz_phone || '', address: m.biz_addr || '', email: m.biz_email || '' };
+  window._facility = { name: m.biz_name || '', phone: m.biz_phone || '', address: m.biz_addr || '', addressParts: m.biz_addr_parts || null, email: m.biz_email || '' };
 }
 
 function renderLogoPreview() {
@@ -5284,7 +5347,7 @@ async function loadSettings() {
   all.forEach(s => settings[s.key] = s.value);
   if (settings.biz_name) document.getElementById('set-biz-name').value = settings.biz_name;
   if (settings.biz_phone) document.getElementById('set-biz-phone').value = settings.biz_phone;
-  if (settings.biz_addr) document.getElementById('set-biz-addr').value = settings.biz_addr;
+  fillAddr('set-biz-addr', settings.biz_addr_parts || settings.biz_addr || '');
   if (settings.biz_email) document.getElementById('set-biz-email').value = settings.biz_email;
   pendingLogo = settings.biz_logo || '';
   renderLogoPreview();
@@ -5394,10 +5457,12 @@ function deleteUser(userId) {
 }
 
 async function saveSettings() {
+  const bizAddr = readAddr('set-biz-addr'); if (!bizAddr) return;
   const data = {
     biz_name: document.getElementById('set-biz-name').value,
     biz_phone: document.getElementById('set-biz-phone').value,
-    biz_addr: document.getElementById('set-biz-addr').value,
+    biz_addr: bizAddr.address,
+    biz_addr_parts: bizAddr,
     biz_email: document.getElementById('set-biz-email').value,
     due_day: document.getElementById('set-due-day').value,
     late_fee: moneyField(document.getElementById('set-late-fee').value),
@@ -5409,7 +5474,7 @@ async function saveSettings() {
     await txPut('settings', { key: k, value: v });
   }
   applyBranding({ name: data.biz_name, logo: data.biz_logo });
-  window._facility = { name: data.biz_name, phone: data.biz_phone, address: data.biz_addr, email: data.biz_email };
+  window._facility = { name: data.biz_name, phone: data.biz_phone, address: data.biz_addr, addressParts: data.biz_addr_parts, email: data.biz_email };
   toast('Settings saved successfully.');
   if (data.auto_late_fees !== 'off') { try { await postLateFees(); await refreshFinance(); await syncUnitStatuses(); } catch(e) {} }
 }
@@ -6238,11 +6303,12 @@ async function saveNewCustomer() {
   // Collect additional phones
   const additionalPhones = getAdditionalPhones('nc-additional-phones');
   const dlData = document.getElementById('nc-dl-data').value;
+  const ncAddr = readAddr('nc-addr'); if (!ncAddr) return;
   const obj = {
     first_name: first, last_name: last, phone,
     additional_phones: additionalPhones,
     email: document.getElementById('nc-email').value.trim(),
-    address: document.getElementById('nc-addr').value.trim(),
+    ...ncAddr,
     ec_name: document.getElementById('nc-ec-name').value.trim(),
     ec_phone: document.getElementById('nc-ec-phone').value.trim(),
     notes: document.getElementById('nc-notes').value.trim(),
@@ -6295,7 +6361,7 @@ async function openEditCustomerModal(customerId) {
   document.getElementById('ec-last').value = c.last_name||'';
   document.getElementById('ec-phone').value = c.phone||'';
   document.getElementById('ec-email').value = c.email||'';
-  document.getElementById('ec-addr').value = c.address||'';
+  fillAddr('ec-addr', c);
   document.getElementById('ec-ec-name').value = c.ec_name||'';
   document.getElementById('ec-ec-phone').value = c.ec_phone||'';
   document.getElementById('ec-status').value = c.status||'active';
@@ -6313,12 +6379,12 @@ async function saveEditCustomer() {
   if (!first || !last) { toast('First and last name are required.', 'error'); return; }
   const additionalPhones = getAdditionalPhones('ec-additional-phones');
   const existing = await txGet('customers', id);
-  const obj = { ...existing,
+  const ecAddr = readAddr('ec-addr'); if (!ecAddr) return;
+  const obj = { ...existing, ...ecAddr,
     first_name: first, last_name: last,
     phone: document.getElementById('ec-phone').value.trim(),
     additional_phones: additionalPhones,
     email: document.getElementById('ec-email').value.trim(),
-    address: document.getElementById('ec-addr').value.trim(),
     ec_name: document.getElementById('ec-ec-name').value.trim(),
     ec_phone: document.getElementById('ec-ec-phone').value.trim(),
     status: document.getElementById('ec-status').value
@@ -6447,7 +6513,7 @@ function renderWizardCustomerContent() {
         <div class="form-group"><label>Phone *</label><input type="tel" class="form-control" id="wz-phone" value="${wizardState.newCustomerData?.phone||''}"></div>
         <div class="form-group"><label>Email</label><input type="email" class="form-control" id="wz-email" value="${wizardState.newCustomerData?.email||''}"></div>
       </div>
-      <div class="form-group"><label>Address</label><input type="text" class="form-control" id="wz-addr" value="${wizardState.newCustomerData?.address||''}"></div>
+      <div class="form-group addr-fieldset"><label class="addr-legend">Mailing Address</label>${addrFieldsHtml('wz-addr', wizardState.newCustomerData || { address_state: facilityState() })}</div>
       <button class="btn btn-outline-green" onclick="wizardSaveNewCustomer()"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Use This Customer</button>
     `;
   } else {
@@ -6496,10 +6562,10 @@ function wizardSaveNewCustomer() {
   const last = document.getElementById('wz-last').value.trim();
   const phone = document.getElementById('wz-phone').value.trim();
   if (!first || !last || !phone) { toast('First name, last name, and phone are required.', 'error'); return; }
-  wizardState.newCustomerData = {
+  const wzAddr = readAddr('wz-addr'); if (!wzAddr) return;
+  wizardState.newCustomerData = { ...wzAddr,
     first_name: first, last_name: last, phone,
     email: document.getElementById('wz-email').value.trim(),
-    address: document.getElementById('wz-addr').value.trim(),
   };
   wizardState.customerId = 'new';
   wizardState.customerName = `${first} ${last}`;
@@ -7361,7 +7427,7 @@ function openNewCustomerModal() {
   document.getElementById('nc-last').value = '';
   document.getElementById('nc-phone').value = '';
   document.getElementById('nc-email').value = '';
-  document.getElementById('nc-addr').value = '';
+  fillAddr('nc-addr', null, facilityState());
   document.getElementById('nc-ec-name').value = '';
   document.getElementById('nc-ec-phone').value = '';
   document.getElementById('nc-notes').value = '';
