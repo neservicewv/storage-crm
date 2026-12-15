@@ -620,6 +620,11 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--text-lab
 select.form-control { cursor: pointer; }
 textarea.form-control { resize: vertical; min-height: 88px; }
 .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.um-mode { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-subtle); }
+.um-mode button { min-height: 32px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.um-mode button.active { background: var(--brand); color: #fff; }
+.um-preview { font-size: 12px; margin-top: 6px; color: var(--text-secondary); line-height: 1.4; }
+.um-preview.err { color: var(--danger); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width: 16px; height: 16px; }
 
 /* =================== SEARCH BAR =================== */
@@ -2101,8 +2106,15 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
     </div>
     <div class="modal-body">
       <input type="hidden" id="um-id">
+      <input type="hidden" id="um-multi" value="0">
+      <div class="um-mode" id="um-mode" role="group" aria-label="How many units">
+        <button type="button" class="active" id="um-mode-one" onclick="setUnitAddMode(false)">One unit</button>
+        <button type="button" id="um-mode-many" onclick="setUnitAddMode(true)">Several units</button>
+      </div>
       <div class="form-row">
-        <div class="form-group"><label>Unit Number *</label><input type="text" class="form-control" id="um-num" placeholder="e.g. 101"></div>
+        <div class="form-group"><label id="um-num-label">Unit Number *</label><input type="text" class="form-control" id="um-num" placeholder="e.g. 101" autocomplete="off" oninput="previewUnitNumbers()">
+          <div class="um-preview" id="um-num-preview" style="display:none;"></div>
+        </div>
         <div class="form-group"><label>Unit Size *</label>
           <input type="text" class="form-control" id="um-size" list="unit-size-options" placeholder="Pick or type a size" autocomplete="off" onchange="fillUnitPriceFromSize()">
         </div>
@@ -2127,7 +2139,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-unit')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveUnit()"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Save Unit</button>
+      <button class="btn btn-primary" onclick="saveUnit()"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span id="um-save-label">Save Unit</span></button>
     </div>
   </div>
 </div>
@@ -5625,7 +5637,68 @@ function openAddUnitModal() {
   document.getElementById('um-deposit').value = '';
   document.getElementById('um-status').value = 'available';
   document.getElementById('um-notes').value = '';
+  document.getElementById('um-mode').style.display = '';
+  setUnitAddMode(false);
   openModal('modal-unit');
+}
+
+// Add several units at once: "101-110, 115, A1-A5"
+function setUnitAddMode(many) {
+  document.getElementById('um-multi').value = many ? '1' : '0';
+  document.getElementById('um-mode-one').classList.toggle('active', !many);
+  document.getElementById('um-mode-many').classList.toggle('active', many);
+  document.getElementById('um-mode-one').setAttribute('aria-pressed', String(!many));
+  document.getElementById('um-mode-many').setAttribute('aria-pressed', String(many));
+  document.getElementById('um-num-label').textContent = many ? 'Unit Numbers *' : 'Unit Number *';
+  document.getElementById('um-num').placeholder = many ? 'e.g. 101-110, 115, 120' : 'e.g. 101';
+  document.getElementById('unit-modal-title').textContent = many ? 'Add Several Units' : 'Add Unit';
+  previewUnitNumbers();
+}
+const MAX_UNITS_AT_ONCE = 500;
+// Returns { nums: [...], error } from text like "101-110, 115, A1-A5"
+function parseUnitNumbers(text) {
+  const nums = [], seen = new Set();
+  const parts = String(text || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+  for (const part of parts) {
+    const m = part.match(/^([A-Za-z]*-?)(\d+)\s*(?:-|–|to)\s*([A-Za-z]*-?)(\d+)$/i);
+    if (m && (!m[3] || m[3].toLowerCase() === m[1].toLowerCase())) {
+      const pre = m[1], a = parseInt(m[2], 10), b = parseInt(m[4], 10);
+      if (b < a) return { nums, error: `"${part}" runs backwards. Put the smaller number first.` };
+      if (b - a + 1 > MAX_UNITS_AT_ONCE) return { nums, error: `"${part}" is more than ${MAX_UNITS_AT_ONCE} units.` };
+      // keep leading zeros when the first number has them (001-010)
+      const width = m[2].length > 1 && m[2][0] === '0' ? m[2].length : 0;
+      for (let n = a; n <= b; n++) {
+        const v = pre + (width ? String(n).padStart(width, '0') : String(n));
+        if (!seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); nums.push(v); }
+      }
+    } else {
+      if (!seen.has(part.toLowerCase())) { seen.add(part.toLowerCase()); nums.push(part); }
+    }
+    if (nums.length > MAX_UNITS_AT_ONCE) return { nums, error: `That is more than ${MAX_UNITS_AT_ONCE} units. Add them in smaller groups.` };
+  }
+  return { nums, error: null };
+}
+function previewUnitNumbers() {
+  const many = document.getElementById('um-multi').value === '1';
+  const el = document.getElementById('um-num-preview');
+  const saveLabel = document.getElementById('um-save-label');
+  if (!many) { el.style.display = 'none'; saveLabel.textContent = 'Save Unit'; return; }
+  const { nums, error } = parseUnitNumbers(document.getElementById('um-num').value);
+  const taken = new Set((allUnits || []).map(u => String(u.unit_number).toLowerCase()));
+  const dup = nums.filter(n => taken.has(n.toLowerCase()));
+  const fresh = nums.length - dup.length;
+  el.style.display = '';
+  el.classList.toggle('err', !!error);
+  if (error) el.textContent = error;
+  else if (!nums.length) el.textContent = 'Type a range like 101-110, or a list like 101, 102, 105. You can mix both.';
+  else if (!fresh) el.textContent = 'All of those unit numbers already exist.';
+  else {
+    const list = nums.filter(n => !taken.has(n.toLowerCase()));
+    const show = list.length <= 8 ? list.join(', ') : `${list.slice(0, 3).join(', ')} … ${list.slice(-2).join(', ')}`;
+    el.textContent = `${fresh} new unit${fresh !== 1 ? 's' : ''}: ${show}` +
+      (dup.length ? `. Already exist and will be skipped: ${dup.slice(0, 6).join(', ')}${dup.length > 6 ? ` and ${dup.length - 6} more` : ''}.` : '');
+  }
+  saveLabel.textContent = fresh > 0 && !error ? `Add ${fresh} Unit${fresh !== 1 ? 's' : ''}` : 'Add Units';
 }
 
 async function openEditUnitModal(unitId) {
@@ -5639,6 +5712,9 @@ async function openEditUnitModal(unitId) {
   document.getElementById('um-deposit').value = u.deposit_amount ? moneyField(u.deposit_amount) : '';
   document.getElementById('um-status').value = u.status||'available';
   document.getElementById('um-notes').value = u.notes||'';
+  setUnitAddMode(false);
+  document.getElementById('um-mode').style.display = 'none';
+  document.getElementById('unit-modal-title').textContent = `Edit Unit #${u.unit_number}`;
   openModal('modal-unit');
 }
 
@@ -5651,6 +5727,28 @@ async function saveUnit() {
   const status = document.getElementById('um-status').value;
   const notes = document.getElementById('um-notes').value.trim();
   if (!num || !size || rate <= 0) { toast('Unit number, size, and monthly rate are required.', 'error'); return; }
+  if (!id && document.getElementById('um-multi').value === '1') {
+    const { nums, error } = parseUnitNumbers(num);
+    if (error) { toast(error, 'error'); return; }
+    allUnits = await txGetAll('units');
+    const taken = new Set(allUnits.map(u => String(u.unit_number).toLowerCase()));
+    const fresh = nums.filter(n => !taken.has(n.toLowerCase()));
+    const skipped = nums.length - fresh.length;
+    if (!fresh.length) { toast('All of those unit numbers already exist.', 'error'); return; }
+    // one transaction: all of them are added, or none are
+    try {
+      await new Promise((res, rej) => {
+        const tx = db.transaction('units', 'readwrite');
+        const st = tx.objectStore('units');
+        fresh.forEach(n => st.add({ unit_number: n, unit_size: size, monthly_rate: rate, deposit_amount: dep, status, notes }));
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+      });
+    } catch (e) { toast('Could not add the units. Nothing was saved. ' + (e?.message || ''), 'error'); return; }
+    toast(`${fresh.length} unit${fresh.length !== 1 ? 's' : ''} added (${size}).` + (skipped ? ` Skipped ${skipped} that already exist.` : ''));
+    closeModal('modal-unit');
+    loadUnits();
+    return;
+  }
   const obj = { unit_number: num, unit_size: size, monthly_rate: rate, deposit_amount: dep, status, notes };
   if (id) { obj.unit_id = parseInt(id); await txPut('units', obj); toast(`Unit #${num} updated.`); }
   else { await txAdd('units', obj); toast(`Unit #${num} added.`); }
