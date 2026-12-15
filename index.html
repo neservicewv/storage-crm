@@ -569,7 +569,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .tab-btn:hover { color: var(--text-primary); }
 .tab-btn.active { color: var(--brand-ink); border-bottom-color: var(--brand); }
 .tab-pane { display: none; }
-/* Forms of payment (Settings) */
+/* Payment options (Settings) */
 .pm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; align-items: start; }
 .pm-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .pm-item.on { border-color: var(--brand); background: var(--brand-tint); }
@@ -1654,10 +1654,10 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
             </div>
           </div>
           <div class="card" id="pay-methods-card" style="grid-column:1/-1;">
-            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Forms of Payment We Take</span><span class="muted" style="font-size:12px;">Check each one you take and add where customers send it. These print on the customer's Print &amp; Share summary.</span></div>
+            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Payment Options</span><span class="muted" style="font-size:12px;">Check each one you take and add where customers send it. These print on the customer's Print &amp; Share summary.</span></div>
             <div class="card-body">
               <div class="pm-grid" id="pm-list"></div>
-              <button class="btn btn-primary" style="margin-top:14px;" onclick="savePaymentMethods()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Forms of Payment</button>
+              <button class="btn btn-primary" style="margin-top:14px;" onclick="savePaymentMethods()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Payment Options</button>
             </div>
           </div>
           <div class="card">
@@ -4947,7 +4947,7 @@ function accountSummaryHtml(d) {
       <div class="acs-stat"><small>Deposit held</small><strong>${money(d.depositHeld)}</strong></div>
     </div>
     ${d.dueText || d.graceText ? `<div class="acs-terms">${d.dueText ? `Rent of <b>${money(d.monthlyCents)}</b> is due on <b>${E(d.dueText)}</b>. ` : ''}${E(d.graceText)}</div>` : ''}
-    ${d.payMethods.length ? `<div class="acs-sec">Forms of payment we take</div>
+    ${d.payMethods.length ? `<div class="acs-sec">Payment options</div>
     ${d.payMethods.filter(x => x.id === 'online' && x.detail).map(x => `<div class="acs-payonline"><b>Pay online:</b> <a href="${E(x.detail)}" target="_blank" rel="noopener">${E(x.detail.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`).join('')}
     <div class="acs-pay">${d.payMethods.filter(x => x.id !== 'online').map(x => `<div><b>${E(x.name)}</b>${x.detail ? `<span>${E(x.detail)}</span>` : ''}</div>`).join('')}</div>` : ''}
     <div class="acs-sec">Units</div>
@@ -4973,7 +4973,7 @@ function accountSummaryText(d) {
   if (d.lateFeeCents) L.push(`Late fee: ${money(d.lateFeeCents)}`);
   L.push(`Security deposit held: ${money(d.depositHeld)}`);
   if (d.payMethods.length) {
-    L.push('', 'FORMS OF PAYMENT WE TAKE');
+    L.push('', 'PAYMENT OPTIONS');
     d.payMethods.forEach(x => L.push(`${x.name}${x.detail ? ': ' + x.detail : ''}`));
   }
   if (d.units.length) {
@@ -5202,7 +5202,7 @@ async function accountSummaryPdf(d) {
   const terms = [d.dueText ? `Rent of ${money(d.monthlyCents)} is due on ${d.dueText}.` : '', d.graceText].filter(Boolean).join(' ');
   if (terms) { y += 10; pdf.wrap(terms, R - M, 9.5).forEach(l => { pdf.text(M, y, l, { size: 9.5 }); y += 13; }); y -= 9; }
   if (d.payMethods.length) {
-    section('Forms of payment we take');
+    section('Payment options');
     const online = d.payMethods.find(x => x.id === 'online' && x.detail);
     if (online) {
       y -= 6; pdf.rect(M, y, R - M, 20, SHADE, [153, 153, 153]);
@@ -6007,7 +6007,7 @@ async function saveSettings() {
 }
 
 
-// ---------- Forms of payment we take (settings key: payment_methods) ----------
+// ---------- Payment options (settings key: payment_methods) ----------
 // Saved as [{ id, on, detail }]. Each checked one can carry where or how to pay (cashtag, email, URL...).
 // Shown on the customer's Print & Share summary.
 const PAYMENT_METHODS = [
@@ -6063,7 +6063,7 @@ async function savePaymentMethods() {
   await txPut('settings', { key: 'payment_methods', value: list });
   window._payMethods = list;
   renderPaymentMethodsSettings(list);
-  toast(`Forms of payment saved (${list.filter(x => x.on).length} selected).`);
+  toast(`Payment options saved (${list.filter(x => x.on).length} selected).`);
 }
 
 // ---------- Unit sizes & pricing (settings key: unit_sizes) ----------
