@@ -1629,6 +1629,24 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
               <div class="form-group">
                 <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-auto-late-fees" checked> Charge late fees automatically after the grace period</label>
               </div>
+              <div class="form-group" style="border-top:1px solid var(--border-light);padding-top:14px;">
+                <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-tax-on" onchange="toggleTaxFields()"> Collect sales tax</label>
+                <div class="form-hint">When on, sales tax is added to each charge as it is billed and shows on balances, receipts and reports.</div>
+              </div>
+              <div id="set-tax-fields" style="display:none;">
+                <div class="form-group">
+                  <label for="set-tax-rate">Sales Tax Rate (%)</label>
+                  <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="set-tax-rate" placeholder="e.g. 6 or 6.5" oninput="updateTaxExample()">
+                  <div class="form-hint" id="set-tax-example"></div>
+                </div>
+                <div class="form-group">
+                  <label>Charge sales tax on</label>
+                  <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-tax-rent" checked onchange="updateTaxExample()"> Rent</label>
+                  <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-tax-late" onchange="updateTaxExample()"> Late fees</label>
+                  <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-tax-other" checked onchange="updateTaxExample()"> Other charges (locks, cleaning, damage…)</label>
+                  <div class="form-hint">Security deposits are never taxed. Charges already billed keep the tax they had; the new rate applies from now on.</div>
+                </div>
+              </div>
               <button class="btn btn-primary" onclick="saveSettings()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
             </div>
           </div>
@@ -2880,6 +2898,7 @@ async function refreshFinance() {
   const [entries, rentals, bs] = await Promise.all([txGetAll('ledger'), txGetAll('rentals'), getBillingSettings()]);
   allLedger = entries;
   BILLING = bs;
+  TAX = bs.tax;
   FIN = computeFinance(entries, rentals, isoToday(), bs.grace);
   return FIN;
 }
@@ -2927,7 +2946,7 @@ function txRun(stores, fn) {
 // ---- automatic postings (idempotent: unique idem_key per rent period / fee event) ----
 async function postRecurringRent() {
   const today = isoToday();
-  const [rentals, units, entries] = await Promise.all([txGetAll('rentals'), txGetAll('units'), txGetAll('ledger')]);
+  const [rentals, units, entries, bs] = await Promise.all([txGetAll('rentals'), txGetAll('units'), txGetAll('ledger'), getBillingSettings()]);
   const have = new Set(entries.map(e => e.idem_key).filter(Boolean));
   const unitNo = id => units.find(u => u.unit_id === id)?.unit_number ?? '?';
   const toAdd = [], rentalPuts = [];
@@ -2938,11 +2957,11 @@ async function postRecurringRent() {
       const key = `rent:${r.rental_id}:${d}`;
       if (have.has(key)) continue;
       have.add(key);
-      toAdd.push(makeEntry('rent', {
+      toAdd.push(makeEntry('rent', withTax('rent', {
         customer_id: r.customer_id, rental_id: r.rental_id, unit_id: r.unit_id, unit_number: unitNo(r.unit_id),
         date: d, due_date: d, period: d, amount_cents: toCents(r.monthly_rate),
         description: `Rent due ${fmtDate(d)}`, idem_key: key, actor: 'Automatic', actor_username: ''
-      }));
+      }, bs.tax)));
     }
     if (r.status === 'active') {
       const nd = nextScheduledDue(r, today);
@@ -2960,7 +2979,55 @@ async function postRecurringRent() {
 async function getBillingSettings() {
   const s = {}; (await txGetAll('settings')).forEach(x => s[x.key] = x.value);
   const fee = parseFloat(s.late_fee); const g = parseInt(s.grace);
-  return { lateFeeCents: toCents(isNaN(fee) ? 20 : fee), grace: isNaN(g) ? 5 : Math.max(0, g), auto: s.auto_late_fees !== 'off' };
+  return { lateFeeCents: toCents(isNaN(fee) ? 20 : fee), grace: isNaN(g) ? 5 : Math.max(0, g), auto: s.auto_late_fees !== 'off', tax: taxFromSettings(s) };
+}
+
+// ---- sales tax ----
+// Settings: tax_on ('on'/'off'), tax_rate (percent, e.g. "6" or "6.5"), and which charges are taxed:
+// tax_rent, tax_late_fees, tax_other ('on'/'off'). Security deposits are never taxed.
+// Tax is added to the charge itself when it is posted: amount_cents = base_cents + tax_cents, so
+// balances, past due, payments and reversals include it with no extra steps. Reports split it out.
+let TAX = { on: false, rate: 0, rent: true, late: false, other: true };
+function parseTaxRate(v) {
+  const n = parseFloat(String(v ?? '').replace(/[%\s]/g, ''));
+  return isFinite(n) && n > 0 && n < 100 ? Math.round(n * 1000) / 1000 : 0;
+}
+function taxFromSettings(s) {
+  return { on: s.tax_on === 'on' && parseTaxRate(s.tax_rate) > 0, rate: parseTaxRate(s.tax_rate),
+           rent: s.tax_rent !== 'off', late: s.tax_late_fees === 'on', other: s.tax_other !== 'off' };
+}
+function taxApplies(kind, tax) {
+  tax = tax || TAX;
+  if (!tax.on || !(tax.rate > 0)) return false;
+  return kind === 'rent' ? tax.rent : kind === 'late_fee' ? tax.late : kind === 'charge' ? tax.other : false;
+}
+function fmtRate(r) { return String(+(+r).toFixed(3)); }
+function taxCentsFor(baseCents, rate) { return Math.round(baseCents * Math.round(rate * 1000) / 100000); }
+// Adds sales tax to a charge's fields when the setting covers this kind of charge
+function withTax(kind, f, tax) {
+  tax = tax || TAX;
+  if (!taxApplies(kind, tax) || !(f.amount_cents > 0)) return f;
+  const base = f.amount_cents, t = taxCentsFor(base, tax.rate);
+  if (!t) return f;
+  return { ...f, amount_cents: base + t, base_cents: base, tax_cents: t, tax_rate: tax.rate,
+           description: `${f.description || ''} (${money(base)} + ${money(t)} sales tax at ${fmtRate(tax.rate)}%)`.trim() };
+}
+// Amount with tax for display (e.g. the monthly rent a tenant will actually be billed)
+function plusTax(kind, baseCents, tax) { return taxApplies(kind, tax) ? baseCents + taxCentsFor(baseCents, (tax || TAX).rate) : baseCents; }
+function taxNote(kind, baseCents, tax) {
+  tax = tax || TAX;
+  return taxApplies(kind, tax) && baseCents > 0 ? ` + ${money(taxCentsFor(baseCents, tax.rate))} tax (${fmtRate(tax.rate)}%) = ${money(plusTax(kind, baseCents, tax))}` : '';
+}
+// Signed sales tax inside an entry (a reversal cancels the tax of what it reverses)
+function taxOf(e, byTxn) {
+  if (!e) return 0;
+  if (e.type === 'reversal') { const o = (byTxn || {})[e.reverses]; return o ? -(o.tax_cents || 0) : 0; }
+  return e.tax_cents || 0;
+}
+// Part of a payment line that paid sales tax (tax is paid in proportion to the charge)
+function taxShare(charge, cents) {
+  if (!charge || !charge.tax_cents || !(charge.amount_cents > 0)) return 0;
+  return Math.round(cents * charge.tax_cents / charge.amount_cents);
 }
 // One late fee per rent charge whose balance was still unpaid when the grace period ended.
 async function postLateFees() {
@@ -2987,12 +3054,12 @@ async function postLateFees() {
       const asOf = allocateEntries(custEntries, { before: trigger });
       const ch = asOf.charges.find(x => x.e.txn_id === rc.txn_id);
       if (!ch || ch.remaining <= 0) continue;
-      const fee = makeEntry('late_fee', {
+      const fee = makeEntry('late_fee', withTax('late_fee', {
         customer_id: r.customer_id, rental_id: r.rental_id, unit_id: r.unit_id, unit_number: rc.unit_number,
         date: trigger, due_date: trigger, period: rc.period, amount_cents: bs.lateFeeCents,
         description: `Late fee: rent due ${fmtDate(rc.period)} not paid within the ${bs.grace}-day grace period`,
         idem_key: key, actor: 'Automatic', actor_username: '', auto: true
-      });
+      }, bs.tax));
       have.add(key);
       custEntries.push(fee);
       toAdd.push(fee);
@@ -3002,7 +3069,7 @@ async function postLateFees() {
   await txRun(['ledger', 'activity_log'], async t => {
     for (const e of toAdd) {
       const id = await t.addOnce('ledger', e);
-      if (id != null) await t.log(e.customer_id, `$${fmt(fromCents(e.amount_cents))} late fee charged automatically on Unit #${e.unit_number}: rent due ${fmtDate(e.period)} was not paid within the ${bs.grace}-day grace period.`, { actor: 'Automatic' });
+      if (id != null) await t.log(e.customer_id, `$${fmt(fromCents(e.amount_cents))} late fee${e.tax_cents ? ` (incl. ${money(e.tax_cents)} sales tax)` : ''} charged automatically on Unit #${e.unit_number}: rent due ${fmtDate(e.period)} was not paid within the ${bs.grace}-day grace period.`, { actor: 'Automatic' });
     }
   });
   return toAdd.length;
@@ -3157,7 +3224,7 @@ async function migrateToLedger() {
     let allocation = [], unapplied = 0;
     if (p.type === 'payment') {
       const res = allocateEntries(prior.concat([p]));
-      allocation = (res.allocations[p.txn_id] || []).map(l => ({ charge_txn: l.charge.txn_id, description: entryLabel(l.charge) + (l.charge.period ? ` (due ${fmtDate(l.charge.period)})` : ''), unit_number: l.charge.unit_number, cents: l.cents }));
+      allocation = (res.allocations[p.txn_id] || []).map(l => ({ charge_txn: l.charge.txn_id, description: entryLabel(l.charge) + (l.charge.period ? ` (due ${fmtDate(l.charge.period)})` : ''), unit_number: l.charge.unit_number, cents: l.cents, tax_cents: taxShare(l.charge, l.cents) }));
       unapplied = p.amount_cents - allocation.reduce((s, l) => s + l.cents, 0);
     }
     p.receipt_no = 'R-' + String(++seq).padStart(6, '0');
@@ -3345,7 +3412,8 @@ function receiptHtml(e) {
     </table>
     ${e.type === 'payment' ? `<div class="receipt-sub">Applied to</div>
     <table class="receipt-table">
-      ${alloc.length ? alloc.map(l => `<tr><th>${escHtml(l.description)}${l.unit_number != null ? ` · Unit #${escHtml(String(l.unit_number))}` : ''}</th><td>${money(l.cents)}</td></tr>`).join('') : '<tr><th>No open charges</th><td></td></tr>'}
+      ${alloc.length ? alloc.map(l => `<tr><th>${escHtml(l.description)}${l.unit_number != null ? ` · Unit #${escHtml(String(l.unit_number))}` : ''}${l.tax_cents ? `<div style="font-weight:400;font-size:12px;">incl. ${money(l.tax_cents)} sales tax</div>` : ''}</th><td>${money(l.cents)}</td></tr>`).join('') : '<tr><th>No open charges</th><td></td></tr>'}
+      ${alloc.some(l => l.tax_cents) ? `<tr><th>Sales tax included in this payment</th><td>${money(alloc.reduce((s, l) => s + (l.tax_cents || 0), 0))}</td></tr>` : ''}
       ${rc.unapplied_cents > 0 ? `<tr><th>Credit on account (applies to the next charges)</th><td>${money(rc.unapplied_cents)}</td></tr>` : ''}
     </table>` : ''}
     <table class="receipt-table receipt-bal">
@@ -3478,6 +3546,7 @@ async function openLedgerEntryModal(customerId, kind, rentalId) {
     : kind === 'adjustment' ? `Corrects the balance with its own ledger entry. The original charges and payments are not changed. Balance now: ${money(fc.balance)}.`
     : kind === 'write_off' ? `Records that the facility will not collect some or all of what is owed (bad debt). The charges and payments stay in the history. Owed now: ${money(fc.balance)}.`
     : `Money paid back to the customer from the credit on their account. Up to ${money(-fc.balance)} can be refunded.`;
+  if ((kind === 'charge' && TAX.on && (TAX.other || TAX.late)) || taxApplies(kind)) document.getElementById('le-help').textContent += ` Sales tax of ${fmtRate(TAX.rate)}% is added on top of the amount you enter${kind === 'charge' && TAX.other !== TAX.late ? ` (${TAX.other ? 'other charges' : 'late fees'} only, as set in Settings)` : ''}.`;
   const unitOpt = r => { const u = units.find(x => x.unit_id === r.unit_id); const owed = finRental(r.rental_id).balance; return `<option value="${r.rental_id}" ${r.rental_id === rentalId ? 'selected' : ''}>Unit #${escHtml(String(u?.unit_number ?? '?'))}${r.status !== 'active' ? ' (moved out)' : ''}${owed ? ` — owes ${money(owed)}` : ''}</option>`; };
   document.getElementById('le-rental').innerHTML = (kind === 'write_off' ? rentals : rentals.sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1))).map(unitOpt).join('') + (kind === 'write_off' || kind === 'late_fee' ? '' : '<option value="">Whole account (no unit)</option>');
   document.getElementById('le-amount').value = kind === 'refund' ? fromCents(-fc.balance).toFixed(2) : kind === 'write_off' ? fromCents(fc.balance).toFixed(2) : kind === 'late_fee' ? moneyField(await getLateFeeSetting()) : '';
@@ -3522,13 +3591,13 @@ async function saveLedgerEntry() {
   const base = { customer_id: customerId, rental_id: rentalId, unit_id: r?.unit_id ?? null, unit_number: u?.unit_number ?? null, date };
   if (kind === 'late_fee' && (!rentalId || allLedger.some(x => x.idem_key === `late:${rentalId}:${lfPeriod}`))) lfPeriod = '';
   const e = kind === 'late_fee'
-    ? makeEntry('late_fee', { ...base, amount_cents: amountCents, manual: true, reason: text, ...(lfPeriod ? { period: lfPeriod, idem_key: `late:${rentalId}:${lfPeriod}` } : {}),
-        description: lfPeriod ? `Late fee for rent due ${fmtDate(lfPeriod)}, added by ${currentUser?.name || 'staff'}` : `Late fee added by hand by ${currentUser?.name || 'staff'}` })
+    ? makeEntry('late_fee', withTax('late_fee', { ...base, amount_cents: amountCents, manual: true, reason: text, ...(lfPeriod ? { period: lfPeriod, idem_key: `late:${rentalId}:${lfPeriod}` } : {}),
+        description: lfPeriod ? `Late fee for rent due ${fmtDate(lfPeriod)}, added by ${currentUser?.name || 'staff'}` : `Late fee added by hand by ${currentUser?.name || 'staff'}` }))
     : kind === 'adjustment'
     ? makeEntry('adjustment', { ...base, delta_cents: down ? -amountCents : amountCents, due_date: date, reason: text, description: `Adjustment ${down ? 'lowering' : 'raising'} the balance by ${money(amountCents)}`, alloc_rental_id: down && rentalId ? rentalId : undefined })
-    : makeEntry(kind, { ...base, amount_cents: amountCents,
+    : makeEntry(kind, withTax(kind, { ...base, amount_cents: amountCents,
       description: kind === 'charge' ? text : kind === 'credit' ? 'Credit' : kind === 'write_off' ? 'Balance written off as uncollectable' : 'Refund of account credit', reason: kind === 'charge' ? '' : text,
-      method: kind === 'refund' ? method : undefined, alloc_rental_id: (kind === 'credit' || kind === 'write_off') && rentalId ? rentalId : undefined });
+      method: kind === 'refund' ? method : undefined, alloc_rental_id: (kind === 'credit' || kind === 'write_off') && rentalId ? rentalId : undefined }));
   ['method','alloc_rental_id'].forEach(k => { if (e[k] === undefined) delete e[k]; });
   if (kind === 'refund') e.receipt = { customer_name: customer ? `${customer.first_name} ${customer.last_name}` : '', units: [u?.unit_number].filter(x => x != null), previous_balance_cents: fc.balance, remaining_balance_cents: fc.balance + amountCents, allocation: [], unapplied_cents: 0, facility: receiptFacility() };
   ledgerEntrySaving = true;
@@ -3536,7 +3605,7 @@ async function saveLedgerEntry() {
     await txRun(['ledger','settings','activity_log'], async t => {
       if (kind === 'refund') e.receipt_no = await t.nextReceiptNo();
       e.entry_id = await t.add('ledger', e);
-      const amt = `$${fmt(fromCents(amountCents))}`;
+      const amt = `$${fmt(fromCents(amountCents))}` + (e.tax_cents ? ` + ${money(e.tax_cents)} sales tax` : '');
       const title = kind === 'late_fee' ? `${amt} late fee added` : kind === 'charge' ? `${amt} charge added` : kind === 'credit' ? `${amt} credit added` : kind === 'adjustment' ? `Balance adjusted ${down ? 'down' : 'up'} by ${amt}` : kind === 'write_off' ? `${amt} written off` : `${amt} refunded to the customer`;
       await t.log(customerId, `${title}${u ? ` on Unit #${u.unit_number}` : ''} by ${currentUser?.name || 'Staff'}: ${text}`, { cat: 'money', icon: kind === 'charge' || (kind === 'adjustment' && !down) ? 'i-plus' : 'i-dollar', tone: kind === 'charge' || (kind === 'adjustment' && !down) ? 'orange' : kind === 'write_off' ? 'gray' : 'green', title, detail: `${u ? `Unit #${u.unit_number} · ` : ''}${text}` });
     });
@@ -3689,7 +3758,7 @@ async function recordPayment(p) {
   const custUnits = [...new Set(rentals.filter(r => r.customer_id === cid && (r.status === 'active' || r.rental_id === p.rental.rental_id)).map(r => unitNo(r.unit_id)))];
   const receiptFor = (e) => {
     const res = allocateEntries(sim.concat([e]));
-    const allocation = (res.allocations[e.txn_id] || []).map(l => ({ charge_txn: l.charge.txn_id, description: entryLabel(l.charge) + (l.charge.period ? ` (due ${fmtDate(l.charge.period)})` : l.charge.date ? ` (${fmtDate(l.charge.date)})` : ''), unit_number: l.charge.unit_number, cents: l.cents }));
+    const allocation = (res.allocations[e.txn_id] || []).map(l => ({ charge_txn: l.charge.txn_id, description: entryLabel(l.charge) + (l.charge.period ? ` (due ${fmtDate(l.charge.period)})` : l.charge.date ? ` (${fmtDate(l.charge.date)})` : ''), unit_number: l.charge.unit_number, cents: l.cents, tax_cents: taxShare(l.charge, l.cents) }));
     e.receipt = {
       customer_name: customer ? `${customer.first_name} ${customer.last_name}` : '', units: custUnits,
       previous_balance_cents: running, remaining_balance_cents: running + e.delta_cents,
@@ -3848,15 +3917,17 @@ function periodTotals(fromISO, toISO) {
   const byTxn = FIN.byTxn;
   const T = e => e.type === 'reversal' ? (byTxn[e.reverses]?.type || '') : e.type;
   const inP = allLedger.filter(e => e.date >= fromISO && e.date <= toISO);
-  const sum = pred => inP.filter(pred).reduce((s, e) => s + e.delta_cents, 0);
+  const sum = pred => inP.filter(pred).reduce((s, e) => s + e.delta_cents - taxOf(e, byTxn), 0);   // before sales tax
+  const taxSum = pred => inP.filter(pred).reduce((s, e) => s + taxOf(e, byTxn), 0);
   const cash = pred => inP.filter(pred).reduce((s, e) => s + cashCents(e, byTxn), 0);
   const O = e => e.type === 'reversal' ? byTxn[e.reverses] : e;
   const rent = sum(e => T(e) === 'rent'), fees = sum(e => isLateFeeEntry(O(e))), other = sum(e => ['charge','opening_balance'].includes(T(e)) && !isLateFeeEntry(O(e)));
   const depositCharged = sum(e => T(e) === 'deposit_charge');
   // Unpaid amount of the rent and fees charged in this period (deposits excluded)
   const unpaid = Object.values(FIN.byCustomer).reduce((s, c) => s + c.charges.filter(ch => ch.e.type !== 'deposit_charge' && (ch.e.date >= fromISO && ch.e.date <= toISO)).reduce((x, ch) => x + ch.remaining, 0), 0);
+  const tax = taxSum(e => ['rent','late_fee','charge','opening_balance'].includes(T(e)));
   return {
-    rent, fees, other, charged: rent + fees + other, depositCharged,
+    rent, fees, other, tax, charged: rent + fees + other + tax, depositCharged,
     adjustments: sum(e => T(e) === 'adjustment'),
     credits: -sum(e => ['credit','deposit_applied'].includes(T(e))),
     writeOffs: -sum(e => T(e) === 'write_off'),
@@ -3892,7 +3963,7 @@ function revenueBreakdown(fromISO, toISO) {
   const byTxn = FIN.byTxn;
   const inP = d => d >= fromISO && d <= toISO;
   const sec = () => ({ charged: 0, paid: 0, credits: 0, depositApplied: 0, adjDown: 0, writeOff: 0, unpaid: 0 });
-  const R = { rent: 0, lateFees: 0, lateFeesWaived: 0, other: 0, adjUp: 0, rf: sec(), dep: sec(),
+  const R = { rent: 0, lateFees: 0, lateFeesWaived: 0, other: 0, adjUp: 0, tax: 0, taxCollected: 0, rf: sec(), dep: sec(),
               writeOffs: { rf: 0, dep: 0, total: 0 }, collected: 0, deposits: 0, paidFromThisPeriod: 0 };
   for (const c of Object.values(FIN.byCustomer)) {
     for (const ch of c.charges) {
@@ -3901,9 +3972,11 @@ function revenueBreakdown(fromISO, toISO) {
       if (cat === 'refund') continue;
       const S = cat === 'deposit' ? R.dep : R.rf;
       S.charged += ch.e.delta_cents; S.unpaid += ch.remaining;
-      if (cat === 'rent') R.rent += ch.e.delta_cents;
-      else if (cat === 'late_fee') R.lateFees += ch.e.delta_cents;
-      else if (cat === 'other') R.other += ch.e.delta_cents;
+      const tx = ch.e.tax_cents || 0, net = ch.e.delta_cents - tx;
+      R.tax += tx;
+      if (cat === 'rent') R.rent += net;
+      else if (cat === 'late_fee') R.lateFees += net;
+      else if (cat === 'other') R.other += net;
       else if (cat === 'adj_up') R.adjUp += ch.e.delta_cents;
     }
     for (const [txn, lines] of Object.entries(c.allocations || {})) {
@@ -3913,6 +3986,7 @@ function revenueBreakdown(fromISO, toISO) {
         if (cat === 'refund') continue;
         const isDep = cat === 'deposit';
         if (inP(ln.charge.date)) (isDep ? R.dep : R.rf)[k] += ln.cents;
+        if (cr.type === 'payment' && inP(cr.date)) R.taxCollected += taxShare(ln.charge, ln.cents);
         if (cr.type === 'write_off' && inP(cr.date)) R.writeOffs[isDep ? 'dep' : 'rf'] += ln.cents;
       }
     }
@@ -3920,7 +3994,7 @@ function revenueBreakdown(fromISO, toISO) {
   // Late fees that were waived: shown as charged, then waived, so the line nets to what is owed
   for (const e of allLedger) {
     if (!inP(e.date) || !isLateFeeEntry(e) || !isReversed(e)) continue;
-    R.lateFees += e.amount_cents; R.lateFeesWaived += e.amount_cents;
+    R.lateFees += e.amount_cents - (e.tax_cents || 0); R.tax += e.tax_cents || 0; R.lateFeesWaived += e.amount_cents;
   }
   // Write-offs dated in the range (split above by what they paid off); any part not applied counts as rent & fees
   for (const e of allLedger) if (e.type === 'write_off' && inP(e.date) && !isReversed(e)) R.writeOffs.total += e.amount_cents;
@@ -4150,7 +4224,7 @@ async function loadDashboard() {
     { label: 'Occupied Units', value: occupied, sub: `${occRate}% occupancy`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>', color: 'var(--status-occupied)', click: "navigate('units')" },
     { label: 'Available Units', value: available, sub: 'ready to rent', icon: '<svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>', color: 'var(--status-available)', click: "navigate('units')" },
     { label: 'Occupancy Rate', value: occRate+'%', sub: `${occupied} of ${total} units`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>', color: 'var(--brand)', click: '' },
-    { label: 'Charged This Month', value: money(RB.rf.charged), sub: `rent &amp; fees, excl. deposits · rent roll ${money(rentRoll)}/mo`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>', color: 'var(--brand)', click: "runReportFromDash('revenue')" },
+    { label: 'Charged This Month', value: money(RB.rf.charged), sub: `rent &amp; fees, excl. deposits${RB.tax ? ` · incl. ${money(RB.tax)} sales tax` : ''} · rent roll ${money(rentRoll)}/mo`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>', color: 'var(--brand)', click: "runReportFromDash('revenue')" },
     { label: 'Collected This Month', value: money(RB.collected), sub: `rent &amp; fees, excl. deposits<br><span class="kpi-former">${gapText}</span>`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>', color: 'var(--navy)', click: "runReportFromDash('revenue')" },
     { label: 'Outstanding Balance', value: money(outstandingC), sub: `current tenants${depositOwedC ? ` · incl. ${money(depositOwedC)} unpaid deposits` : ''}<br><span class="kpi-former">Former tenants still owing: <strong>${money(former.cents)}</strong>${former.accounts ? ` (${former.accounts})` : ''}</span>`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>', color: outstandingC > 0 ? 'var(--status-late-11)' : 'var(--green)', click: "navigate('pastdue')" },
     { label: 'Past Due Accounts', value: sm.past.accounts, sub: `${money(sm.past.cents)} past due · ${sm.past.units} unit${sm.past.units !== 1 ? 's' : ''}${sm.grace.units ? ` · ${money(sm.grace.cents)} due, in grace` : ''}`, icon: '<svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>', color: sm.past.accounts > 0 ? 'var(--status-late-11)' : 'var(--green)', click: "navigate('pastdue')" },
@@ -4431,7 +4505,7 @@ async function loadCustomerProfile(customerId) {
       <div class="kpi-card" style="--kpi-color:var(--navy);flex:1;min-width:140px;cursor:default;">
         <div class="kpi-label">Monthly Rent</div>
         <div class="kpi-value" style="font-size:22px;">$${fmt(monthlyTotal)}</div>
-        <div class="kpi-sub">per month</div>
+        <div class="kpi-sub">per month${taxApplies('rent') && monthlyTotal > 0 ? ` + ${money(taxCentsFor(toCents(monthlyTotal), TAX.rate))} tax = ${money(plusTax('rent', toCents(monthlyTotal)))}` : ''}</div>
       </div>
       <div class="kpi-card" style="--kpi-color:var(--brand);flex:1;min-width:140px;cursor:default;">
         <div class="kpi-label">Next Due Date</div>
@@ -4547,7 +4621,7 @@ async function renderProfileOverview() {
               </div>
             </div>
             <div class="card-body rental-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;">
-              <div><strong>Monthly Rate:</strong> $${fmt(r.monthly_rate||0)}/mo</div>
+              <div><strong>Monthly Rate:</strong> $${fmt(r.monthly_rate||0)}/mo${taxNote('rent', toCents(r.monthly_rate))}</div>
               <div><strong>Deposit Held:</strong> ${money(depHeld)}</div>
               <div><strong>Move-In Date:</strong> ${r.move_in_date ? fmtDate(r.move_in_date) : '—'}</div>
               <div><strong>Next Due:</strong> ${r.next_due_date ? fmtDate(r.next_due_date) : '—'}${finRental(r.rental_id).pastDue > 0 ? ` <span class="badge badge-red">Past due · ${daysLate}d</span>` : finRental(r.rental_id).dueNow > 0 ? ' <span class="badge badge-yellow">Balance due now</span>' : ''}</div>
@@ -4591,7 +4665,8 @@ async function renderProfilePayments() {
   const byTxn = FIN ? FIN.byTxn : {};
   const entries = fc.entries.slice().sort(sortChrono);
   // Balance formula, straight from the ledger: charges − credits = balance
-  const sum = (pred) => entries.filter(pred).reduce((s, e) => s + e.delta_cents, 0);
+  const sum = (pred) => entries.filter(pred).reduce((s, e) => s + e.delta_cents - taxOf(e, byTxn), 0);   // before sales tax
+  const taxC = entries.reduce((s, e) => s + taxOf(e, byTxn), 0);
   const origType = e => e.type === 'reversal' ? (byTxn[e.reverses]?.type || '') : e.type;
   const rentC = sum(e => origType(e) === 'rent');
   const origEntry = e => e.type === 'reversal' ? byTxn[e.reverses] : e;
@@ -4628,6 +4703,7 @@ async function renderProfilePayments() {
         ${line('Rent charged', rentC)}
         ${feeC ? line('Late fees', feeC, 'var(--status-late-11)') : ''}
         ${otherC ? line('Other charges and refunds', otherC) : ''}
+        ${taxC ? line('Sales tax', taxC) : ''}
         ${depChgC ? line('Security deposits billed', depChgC) : ''}
         ${adjC ? line('Balance adjustments', adjC) : ''}
         ${line('Payments received (rent &amp; fees)', -payC, 'var(--green-dark)')}
@@ -5206,6 +5282,7 @@ async function runReport(type) {
         ${row('Late fees waived', -R.lateFeesWaived, true)}
         ${row('Other charges (not rent, deposits or late fees)', R.other)}
         ${row('Adjustments raising balances', R.adjUp, true)}
+        ${row(`Sales tax charged${TAX.on ? ` (${fmtRate(TAX.rate)}%)` : ''} — owed to the state, not income`, R.tax, true)}
         ${tot('Total rent &amp; fees charged', R.rf.charged)}
         ${head(`Where those charges stand today ${foot(R.rf)}`)}
         ${row('Paid', R.rf.paid)}
@@ -5218,6 +5295,7 @@ async function runReport(type) {
         ${head('Cash')}
         ${tot('Rent &amp; fees collected this month, after reversals and refunds (same as the dashboard)', R.collected)}
         ${R.otherMonths ? row(R.otherMonths > 0 ? 'of which paid other months\' charges or is held as credit' : 'payments made earlier that paid this month\'s charges', Math.abs(R.otherMonths)) : ''}
+        ${R.taxCollected || R.tax ? row('of which is sales tax collected (set aside to pay the state)', R.taxCollected) : ''}
       </tbody></table></div>
     <div class="table-wrap" style="margin-bottom:16px;"><table class="rpt-table">
       <thead><tr><th>Security deposits — kept apart from rent income</th><th class="num">Amount</th></tr></thead>
@@ -5456,6 +5534,12 @@ async function loadSettings() {
   if (settings.late_fee) document.getElementById('set-late-fee').value = moneyField(settings.late_fee);
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
   document.getElementById('set-auto-late-fees').checked = settings.auto_late_fees !== 'off';
+  document.getElementById('set-tax-on').checked = settings.tax_on === 'on';
+  document.getElementById('set-tax-rate').value = settings.tax_rate ? fmtRate(parseTaxRate(settings.tax_rate) || 0) : '';
+  document.getElementById('set-tax-rent').checked = settings.tax_rent !== 'off';
+  document.getElementById('set-tax-late').checked = settings.tax_late_fees === 'on';
+  document.getElementById('set-tax-other').checked = settings.tax_other !== 'off';
+  toggleTaxFields();
   // Pricing settings (admin only)
   // Show pricing card only for admins
   const pricingCard = document.getElementById('unit-pricing-card');
@@ -5557,8 +5641,22 @@ function deleteUser(userId) {
   }, '🗑️', 'Delete', 'btn-danger');
 }
 
+function toggleTaxFields() {
+  document.getElementById('set-tax-fields').style.display = document.getElementById('set-tax-on').checked ? '' : 'none';
+  updateTaxExample();
+}
+function updateTaxExample() {
+  const rate = parseTaxRate(document.getElementById('set-tax-rate').value);
+  const el = document.getElementById('set-tax-example');
+  if (!rate) { el.textContent = 'Enter the percentage your state and county charge.'; return; }
+  const t = taxCentsFor(10000, rate);
+  el.textContent = `Example: $100.00 rent + ${money(t)} tax = ${money(10000 + t)}.`;
+}
 async function saveSettings() {
   const bizAddr = readAddr('set-biz-addr'); if (!bizAddr) return;
+  if (document.getElementById('set-tax-on').checked && !parseTaxRate(document.getElementById('set-tax-rate').value)) {
+    toast('Enter a sales tax rate between 0 and 100%, or turn off Collect sales tax.', 'error'); document.getElementById('set-tax-rate').focus(); return;
+  }
   const data = {
     biz_name: document.getElementById('set-biz-name').value,
     biz_phone: document.getElementById('set-biz-phone').value,
@@ -5569,6 +5667,11 @@ async function saveSettings() {
     late_fee: moneyField(document.getElementById('set-late-fee').value),
     grace: document.getElementById('set-grace').value,
     auto_late_fees: document.getElementById('set-auto-late-fees').checked ? 'on' : 'off',
+    tax_on: document.getElementById('set-tax-on').checked ? 'on' : 'off',
+    tax_rate: String(parseTaxRate(document.getElementById('set-tax-rate').value) || ''),
+    tax_rent: document.getElementById('set-tax-rent').checked ? 'on' : 'off',
+    tax_late_fees: document.getElementById('set-tax-late').checked ? 'on' : 'off',
+    tax_other: document.getElementById('set-tax-other').checked ? 'on' : 'off',
   };
   data.biz_logo = pendingLogo || '';
   for (const [k,v] of Object.entries(data)) {
@@ -5577,7 +5680,7 @@ async function saveSettings() {
   applyBranding({ name: data.biz_name, logo: data.biz_logo });
   window._facility = { name: data.biz_name, phone: data.biz_phone, address: data.biz_addr, addressParts: data.biz_addr_parts, email: data.biz_email };
   toast('Settings saved successfully.');
-  if (data.auto_late_fees !== 'off') { try { await postLateFees(); await refreshFinance(); await syncUnitStatuses(); } catch(e) {} }
+  try { if (data.auto_late_fees !== 'off') await postLateFees(); await refreshFinance(); await syncUnitStatuses(); } catch(e) {}
 }
 
 // ---------- Unit sizes & pricing (settings key: unit_sizes) ----------
@@ -6093,7 +6196,7 @@ function renderCalendarUpcoming() {
   for (const ev of rentDueEvents(allRentals, todayISO, endISO)) {
     const unit = allUnits.find(u => u.unit_id === ev.rental.unit_id);
     const cust = allCustomers.find(c => c.customer_id === ev.rental.customer_id);
-    items.push({ date: ev.date, type: 'due', label: `Rent due — Unit #${unit?.unit_number ?? '?'}`, sub: `${cust ? cust.first_name + ' ' + cust.last_name : ''} · $${fmt(ev.rental.monthly_rate || 0)}` });
+    items.push({ date: ev.date, type: 'due', label: `Rent due — Unit #${unit?.unit_number ?? '?'}`, sub: `${cust ? cust.first_name + ' ' + cust.last_name : ''} · ${money(plusTax('rent', toCents(ev.rental.monthly_rate)))}${taxApplies('rent') ? ' incl. tax' : ''}` });
   }
   for (const ev of allCalEvents.filter(e => !e.completed && e.date)) {
     if (ev.date >= todayISO && ev.date <= endISO) items.push({ date: ev.date, type: ev.type || 'event', label: ev.title, sub: ev.notes || '' });
@@ -6127,7 +6230,7 @@ async function getNotificationGroups() {
   const [rentals, units] = await Promise.all([txGetAll('rentals'), txGetAll('units')]);
   for (const ev of rentDueEvents(rentals, today, addDaysISO(today, 30))) {
     const unit = units.find(u => u.unit_id === ev.rental.unit_id);
-    events.push({ type: 'due', date: ev.date, title: `Rent due — Unit #${unit?.unit_number ?? '?'} ($${fmt(ev.rental.monthly_rate || 0)})`, customer_id: ev.rental.customer_id, rent: true });
+    events.push({ type: 'due', date: ev.date, title: `Rent due — Unit #${unit?.unit_number ?? '?'} (${money(plusTax('rent', toCents(ev.rental.monthly_rate)))}${taxApplies('rent') ? ' incl. tax' : ''})`, customer_id: ev.rental.customer_id, rent: true });
   }
   events.sort((a, b) => (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')));
   // An event with "remind me X days before" also counts once its reminder day arrives
@@ -6739,7 +6842,8 @@ function updateProration() {
   const typeText = !dueDateVal || dueDateVal <= moveInVal
     ? 'No prorated rent: the first full month is charged on the first due date'
     : pr.cents === rateC ? `Full month (${pr.days} days, move-in to the first due date)` : `${pr.days} days, move-in up to the first due date`;
-  const totalDue = pr.cents + depC;
+  const taxC = plusTax('rent', pr.cents) - pr.cents;
+  const totalDue = pr.cents + taxC + depC;
   panel.innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-bottom:10px;">
       <div><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Move-In Day: <strong>Day ${moveInDay} of ${dim}</strong></div>
@@ -6751,6 +6855,7 @@ function updateProration() {
       <div style="font-weight:700;font-size:13px;margin-bottom:6px;"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>First Payment Summary</div>
       <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
         <div style="display:flex;justify-content:space-between;"><span>Prorated Rent (${pr.days} days):</span><strong>${money(pr.cents)}</strong></div>
+        ${taxC > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Sales Tax (${fmtRate(TAX.rate)}%):</span><strong>${money(taxC)}</strong></div>` : ''}
         ${depC > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Security Deposit:</span><strong>${money(depC)}</strong></div>` : ''}
         <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;margin-top:2px;font-size:14px;">
           <span style="font-weight:700;">Total Due at Move-In:</span>
@@ -6779,15 +6884,16 @@ function renderWizardStep4(body, footer) {
   const unit = allUnits.find(u => u.unit_id === wizardState.unitId);
   const rateC = toCents(wizardState.rate);
   const pr = prorationCents(wizardState.moveIn, wizardState.dueDate, rateC);
-  const proratedRent = fromCents(pr.cents);
+  const rentTaxC = plusTax('rent', pr.cents) - pr.cents;
+  const proratedRent = fromCents(pr.cents + rentTaxC);
   const prorateNote = pr.days && pr.cents !== rateC
     ? `<span style="font-size:12px;color:var(--text-secondary);">(prorated — ${pr.days} days @ ${money(Math.round(rateC / daysInMonthISO(wizardState.moveIn)))}/day)</span>`
     : '';
   body.innerHTML = `
     <h3 style="margin-bottom:4px;">Step 4: Initial Payment</h3>
-    <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">Unit #${unit?.unit_number} — Monthly Rate: $${fmt(wizardState.rate)}</p>
+    <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">Unit #${unit?.unit_number} — Monthly Rate: $${fmt(wizardState.rate)}${taxNote('rent', rateC)}</p>
     <div class="alert alert-info" style="margin-bottom:16px;">
-      First payment due at move-in: <strong>$${fmt(proratedRent)}</strong> prorated rent${wizardState.deposit > 0 ? ` + <strong>$${fmt(wizardState.deposit)}</strong> deposit = <strong>$${fmt(proratedRent + (wizardState.deposit||0))}</strong> total` : ''}. Skip if collecting separately.
+      First payment due at move-in: <strong>$${fmt(proratedRent)}</strong> prorated rent${rentTaxC ? ` (${money(pr.cents)} + ${money(rentTaxC)} sales tax)` : ''}${wizardState.deposit > 0 ? ` + <strong>$${fmt(wizardState.deposit)}</strong> deposit = <strong>$${fmt(proratedRent + (wizardState.deposit||0))}</strong> total` : ''}. Skip if collecting separately.
     </div>
     <div class="form-group">
       <label>Payment Method</label>
@@ -6862,7 +6968,7 @@ function renderWizardStep5(body, footer) {
         <div style="font-weight:700;margin-bottom:10px;"><svg class="ic" aria-hidden="true"><use href="#i-unit"/></svg>Unit Details</div>
         <div><strong>Unit Number:</strong> #${unit?.unit_number}</div>
         <div><strong>Size:</strong> ${unit?.unit_size||'—'}</div>
-        <div><strong>Monthly Rate:</strong> $${fmt(wizardState.rate)}</div>
+        <div><strong>Monthly Rate:</strong> $${fmt(wizardState.rate)}${taxNote('rent', toCents(wizardState.rate))}</div>
         <div><strong>Deposit:</strong> $${fmt(wizardState.deposit)}</div>
       </div></div>
       <div class="card"><div class="card-body">
@@ -6938,9 +7044,9 @@ async function confirmRental() {
       let bal = priorBal;
       let prorEntry = null;
       if (pr.cents > 0) {
-        prorEntry = makeEntry('rent', { ...base, date: wizardState.moveIn, due_date: wizardState.moveIn, period: wizardState.moveIn, prorated: true, amount_cents: pr.cents, description: `Prorated rent, ${pr.days} days from move-in`, idem_key: `rent:${rentalId}:prorate` });
+        prorEntry = makeEntry('rent', withTax('rent', { ...base, date: wizardState.moveIn, due_date: wizardState.moveIn, period: wizardState.moveIn, prorated: true, amount_cents: pr.cents, description: `Prorated rent, ${pr.days} days from move-in`, idem_key: `rent:${rentalId}:prorate` }));
         await t.add('ledger', prorEntry);
-        bal += pr.cents;
+        bal += prorEntry.amount_cents;
       }
       // The security deposit is a charge from the moment the rental is created, paid or not
       const depC = toCents(wizardState.deposit);
@@ -6953,11 +7059,11 @@ async function confirmRental() {
       const receipts = [];
       if (pay && toCents(pay.rentPaid) > 0) {
         const amt = toCents(pay.rentPaid);
-        const toRent = prorEntry ? Math.min(amt, pr.cents) : 0;
+        const toRent = prorEntry ? Math.min(amt, prorEntry.amount_cents) : 0;
         const e = makeEntry('payment', { ...base, date: pay.date, amount_cents: amt, method: pay.method, reference: pay.ref, notes: 'Initial rent payment at move-in', alloc_rental_id: rentalId, pay_for: 'rent' });
         e.receipt_no = await t.nextReceiptNo();
         e.receipt = { customer_name: customerName, units: [unit.unit_number], previous_balance_cents: bal, remaining_balance_cents: bal - amt,
-          allocation: toRent ? [{ charge_txn: prorEntry.txn_id, description: 'Prorated rent (move-in)', unit_number: unit.unit_number, cents: toRent }] : [], unapplied_cents: amt - toRent, facility };
+          allocation: toRent ? [{ charge_txn: prorEntry.txn_id, description: 'Prorated rent (move-in)', unit_number: unit.unit_number, cents: toRent, tax_cents: taxShare(prorEntry, toRent) }] : [], unapplied_cents: amt - toRent, facility };
         bal -= amt;
         e.entry_id = await t.add('ledger', e);
         receipts.push(e);
@@ -7050,14 +7156,14 @@ async function onPaymentRentalChange() {
   allocWrap.style.display = others.length ? '' : 'none';
   infoEl.style.display = '';
   infoEl.innerHTML = `
-    <strong>Unit #${escHtml(String(unit?.unit_number ?? '?'))}</strong> — Monthly Rate: <strong>$${fmt(rental.monthly_rate||0)}</strong><br>
+    <strong>Unit #${escHtml(String(unit?.unit_number ?? '?'))}</strong> — Monthly Rate: <strong>$${fmt(rental.monthly_rate||0)}</strong>${taxNote('rent', toCents(rental.monthly_rate))}<br>
     ${others.length ? `This unit owes <strong>${money(fr.balance)}</strong>. ` : ''}
     Account balance: ${fc.balance > 0 ? `<strong style="color:var(--status-late-11);">${money(fc.balance)} owed</strong>` : fc.balance < 0 ? `<strong style="color:var(--green);">${money(-fc.balance)} credit</strong>` : '<strong style="color:var(--green);">Current (no balance)</strong>'}
     ${fc.pastDue > 0 ? ` — <strong style="color:var(--status-late-11);">${money(fc.pastDue)} past due, ${fc.daysLate} days</strong>` : ''}
     ${rental.status === 'active' ? ` — Next Due: <strong>${rental.next_due_date ? fmtDate(rental.next_due_date) : '—'}</strong>` : ' — <strong>Moved out</strong>'}
   `;
   const amt = document.getElementById('pay-amount');
-  if (!amt.value) amt.value = fc.balance > 0 ? fromCents(fc.balance).toFixed(2) : Number(rental.monthly_rate || 0).toFixed(2);
+  if (!amt.value) amt.value = fc.balance > 0 ? fromCents(fc.balance).toFixed(2) : fromCents(plusTax('rent', toCents(rental.monthly_rate))).toFixed(2);
 }
 
 let paySaving = false;
