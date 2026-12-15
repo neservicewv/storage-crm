@@ -5204,13 +5204,31 @@ function accountSummaryFileName(d) {
   return `Account-Summary-${slug(d.customer.name) || 'Customer'}${d.customer.account ? '-' + d.customer.account : ''}-${new Date().toISOString().slice(0, 10)}`;
 }
 
+// Print uses the PDF's own pages (drawn as SVG), so the printout looks exactly like the downloaded PDF.
 async function printAccountSummary() {
   const d = accountSummaryData();
   const w = window.open('', '_blank', 'width=900,height=760');
   if (!w) { toast('Allow pop-ups to print the summary.', 'error'); return; }
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(accountSummaryFileName(d))}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;padding:24px;background:#fff}@page{margin:14mm}@media print{body{padding:0}}${ACCOUNT_SUMMARY_CSS}</style></head><body>${accountSummaryHtml(d)}<scr` + `ipt>window.onload=function(){window.onafterprint=function(){window.close();};window.print();};<\/script></body></html>`);
-  w.document.close();
-  await logActivity(profileCustomer.customer_id, 'Account summary printed.');
+  const btn = document.getElementById('share-print');
+  if (btn) btn.disabled = true;
+  try {
+    const pages = (await buildAccountSummaryPdf(d)).svgPages();
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(accountSummaryFileName(d))}</title><style>
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+@page{size:letter;margin:0}
+html,body{margin:0;padding:0}
+body{background:#e5e5e5;padding:20px 0}
+.pg{width:8.5in;max-width:calc(100% - 24px);aspect-ratio:612/792;margin:0 auto 20px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.pg svg{display:block;width:100%;height:100%}
+@media print{body{background:#fff;padding:0}.pg{width:8.5in;height:11in;max-width:none;margin:0;box-shadow:none;break-after:page;page-break-after:always;overflow:hidden}.pg:last-child{break-after:auto;page-break-after:auto}}
+</style></head><body>${pages.map(p => `<div class="pg">${p}</div>`).join('')}<scr` + `ipt>window.onload=function(){window.onafterprint=function(){window.close();};setTimeout(function(){window.print();},150);};<\/script></body></html>`);
+    w.document.close();
+    await logActivity(profileCustomer.customer_id, 'Account summary printed.');
+  } catch (err) {
+    console.error(err);
+    w.close();
+    toast('Could not get the summary ready to print. Try Download PDF.', 'error');
+  } finally { if (btn) btn.disabled = false; }
 }
 
 async function emailAccountSummary() {
@@ -5259,7 +5277,7 @@ function pdfStr(s) {
 }
 class SimplePdf {
   constructor() { this.W = 612; this.H = 792; this.pages = []; this.images = []; this.addPage(); this._ctx = document.createElement('canvas').getContext('2d'); }
-  addPage() { this.ops = []; this.pages.push(this.ops); }
+  addPage() { this.ops = []; this.ops.svg = []; this.pages.push(this.ops); }
   width(s, size, bold) { this._ctx.font = `${bold ? 'bold ' : ''}100px Helvetica, Arial, "Liberation Sans", sans-serif`; return this._ctx.measureText(String(s)).width * size / 100; }
   fit(s, maxW, size, bold) {
     s = String(s || ''); if (this.width(s, size, bold) <= maxW) return s;
@@ -5279,16 +5297,33 @@ class SimplePdf {
     const w = this.width(s, size, bold);
     if (o.align === 'right') x -= w; else if (o.align === 'center') x -= w / 2;
     this.ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${SimplePdf.rgb(o.color)} rg ${x.toFixed(2)} ${(this.H - y).toFixed(2)} Td (${pdfStr(s)}) Tj ET`);
+    this.ops.svg.push(`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${size}"${bold ? ' font-weight="bold"' : ''} fill="${SimplePdf.css(o.color)}" textLength="${w.toFixed(2)}" lengthAdjust="spacingAndGlyphs">${escHtml(s)}</text>`);
     if (o.strike) this.line(x, y - size * 0.3, x + w, y - size * 0.3, { width: 0.6, color: o.color });
     return w;
   }
-  line(x1, y1, x2, y2, o) { o = o || {}; this.ops.push(`q ${SimplePdf.rgb(o.color)} RG ${o.width || 0.5} w ${x1.toFixed(2)} ${(this.H - y1).toFixed(2)} m ${x2.toFixed(2)} ${(this.H - y2).toFixed(2)} l S Q`); }
+  line(x1, y1, x2, y2, o) {
+    o = o || {}; this.ops.push(`q ${SimplePdf.rgb(o.color)} RG ${o.width || 0.5} w ${x1.toFixed(2)} ${(this.H - y1).toFixed(2)} m ${x2.toFixed(2)} ${(this.H - y2).toFixed(2)} l S Q`);
+    this.ops.svg.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${SimplePdf.css(o.color)}" stroke-width="${o.width || 0.5}"/>`);
+  }
   rect(x, y, w, h, fill, stroke) {
     this.ops.push(`q ${fill ? SimplePdf.rgb(fill) + ' rg ' : ''}${stroke ? SimplePdf.rgb(stroke) + ' RG 0.6 w ' : ''}${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${fill && stroke ? 'B' : fill ? 'f' : 'S'} Q`);
+    this.ops.svg.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${fill ? SimplePdf.css(fill) : 'none'}"${stroke ? ` stroke="${SimplePdf.css(stroke)}" stroke-width="0.6"` : ''}/>`);
   }
   link(x, y, w, h, url) { (this.links || (this.links = new Map())); const k = this.ops; if (!this.links.has(k)) this.links.set(k, []); this.links.get(k).push({ x, y, w, h, url }); }
   addJpeg(bin, w, h) { this.images.push({ bin, w, h }); return this.images.length - 1; }
-  image(i, x, y, w, h) { this.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} cm /Im${i} Do Q`); }
+  image(i, x, y, w, h) {
+    this.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} cm /Im${i} Do Q`);
+    const im = this.images[i]; if (!im.url) im.url = 'data:image/jpeg;base64,' + btoa(im.bin);
+    this.ops.svg.push(`<image href="${im.url}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" preserveAspectRatio="none"/>`);
+  }
+  static css(c) { c = c || [0, 0, 0]; return `rgb(${c[0]},${c[1]},${c[2]})`; }
+  // The same pages as SVG, drawn from the same steps as the PDF, so a printout matches the PDF exactly.
+  svgPages() {
+    return this.pages.map(ops => {
+      const ls = ((this.links && this.links.get(ops)) || []).map(l => `<a href="${escHtml(l.url)}" target="_blank"><rect x="${l.x.toFixed(2)}" y="${l.y.toFixed(2)}" width="${l.w.toFixed(2)}" height="${l.h.toFixed(2)}" fill="transparent"/></a>`);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.W} ${this.H}" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif"><rect width="${this.W}" height="${this.H}" fill="#fff"/>${ops.svg.join('')}${ls.join('')}</svg>`;
+    });
+  }
   output() {
     const objs = [];
     const add = s => { objs.push(s); return objs.length; };
@@ -5336,7 +5371,8 @@ function logoToJpeg(src) {
   });
 }
 
-async function accountSummaryPdf(d) {
+async function accountSummaryPdf(d) { return (await buildAccountSummaryPdf(d)).output(); }
+async function buildAccountSummaryPdf(d) {
   const pdf = new SimplePdf(), M = 48, R = pdf.W - M, BOTTOM = pdf.H - 54;
   const BLACK = [0, 0, 0], GRAY = [85, 85, 85], LIGHT = [204, 204, 204], SHADE = [240, 240, 240];
   const z = d.biz, c = d.customer;
@@ -5448,7 +5484,7 @@ async function accountSummaryPdf(d) {
     pdf.text(M, pdf.H - 24, `${z.name} · Account Summary for ${c.name}${c.account ? ` · Account ${c.account}` : ''}`, { size: 7.5, color: GRAY, maxW: 400 });
     pdf.text(R, pdf.H - 24, `Page ${i + 1} of ${total}`, { size: 7.5, color: GRAY, align: 'right' });
   });
-  return pdf.output();
+  return pdf;
 }
 
 // =================== UNITS ========================
