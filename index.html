@@ -435,6 +435,7 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .addr-legend { font-weight: 700; margin-bottom: 8px; display: block; }
 .form-row.addr-row { display: grid; grid-template-columns: 2fr 1.4fr 1fr; gap: 12px; }
 @media (max-width: 600px) { .form-row.addr-row { grid-template-columns: 1fr 1fr; } .form-row.addr-row .addr-city { grid-column: 1 / -1; } }
+.acct-no { font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
 .mio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
 .mio-grid th { white-space: nowrap; }
 .occ-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
@@ -1348,7 +1349,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
           <div class="card-header" style="flex-wrap:wrap;gap:12px;">
             <div class="search-bar-wrap" style="flex:1;min-width:200px;">
               <span class="search-icon"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
-              <input type="search" class="search-bar" id="customer-search" name="customer-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search by name, unit #, phone, or email…" oninput="filterCustomers()">
+              <input type="search" class="search-bar" id="customer-search" name="customer-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search by name, account #, unit #, phone, or email…" oninput="filterCustomers()">
             </div>
             <div class="filter-bar" style="margin-bottom:0;">
               <span class="filter-chip active" data-filter="active" onclick="setCustomerFilter('active',this)">Active</span>
@@ -2484,7 +2485,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 
 // =================== DATABASE ========================
 const DB_NAME = 'storagecrm';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 let db;
 
 function openDB() {
@@ -2546,6 +2547,9 @@ function openDB() {
         ce.createIndex('date', 'date', { unique: false });
         ce.createIndex('customer_id', 'customer_id', { unique: false });
       }
+      // Version 5+: account numbers are unique
+      const custStore = e.target.transaction.objectStore('customers');
+      if (!custStore.indexNames.contains('account_number')) custStore.createIndex('account_number', 'account_number', { unique: true });
       // Version 4+: ledger (every charge, payment, credit, deposit and reversal; never deleted)
       if (!d.objectStoreNames.contains('ledger')) {
         const lg = d.createObjectStore('ledger', { keyPath: 'entry_id', autoIncrement: true });
@@ -3171,6 +3175,42 @@ async function migrateToLedger() {
 }
 
 // =================== RECEIPTS ========================
+// ---- Account numbers: 9 random digits per customer, never issued twice ----
+// Every number ever issued is kept in settings 'account_numbers_issued' (and the customers store has a
+// unique index), so a number is never reused, even after a customer is archived or data is cleared.
+function randomAccountNumber() {
+  const a = new Uint32Array(1); crypto.getRandomValues(a);
+  return String(100000000 + (a[0] % 900000000));
+}
+async function issueAccountNumber(t, customers) {
+  const rec = await t.get('settings', 'account_numbers_issued');
+  const issued = Array.isArray(rec?.value) ? rec.value : [];
+  const taken = new Set(issued.concat((customers || await t.getAll('customers')).map(c => c.account_number).filter(Boolean)));
+  let n; do { n = randomAccountNumber(); } while (taken.has(n));
+  issued.push(n);
+  await t.put('settings', { key: 'account_numbers_issued', value: issued });
+  return n;
+}
+// Adds a customer inside a txRun transaction (needs the customers and settings stores)
+async function addCustomerTx(t, obj) {
+  if (!obj.account_number) obj.account_number = await issueAccountNumber(t);
+  return t.add('customers', obj);
+}
+function addCustomer(obj) { return txRun(['customers', 'settings'], t => addCustomerTx(t, obj)); }
+// Gives every customer saved before account numbers existed a number (once)
+async function assignMissingAccountNumbers() {
+  const missing = (await txGetAll('customers')).filter(c => !c.account_number);
+  if (!missing.length) return 0;
+  await txRun(['customers', 'settings'], async t => {
+    const all = await t.getAll('customers');
+    for (const c of all.filter(c => !c.account_number).sort((a, b) => a.customer_id - b.customer_id)) {
+      c.account_number = await issueAccountNumber(t, all);
+      await t.put('customers', c);
+    }
+  });
+  return missing.length;
+}
+
 // ---- Phone numbers: every phone field formats itself as (304) 555-1234 while typing or pasting ----
 function formatPhone(v) {
   const raw = String(v || '').trim();
@@ -4280,7 +4320,10 @@ function renderCustomers() {
         const u = allUnits.find(u => u.unit_id === r.unit_id);
         return u ? u.unit_number : '';
       }).join(' ').toLowerCase();
-      return name.includes(q) || phone.includes(q) || email.includes(q) || units.includes(q);
+      const qd = q.replace(/\D/g, '');
+      const acct = qd.length >= 3 && (c.account_number || '').includes(qd);
+      const phoneHit = qd.length >= 3 && phone.replace(/\D/g, '').includes(qd);
+      return name.includes(q) || phone.includes(q) || phoneHit || email.includes(q) || units.includes(q) || acct;
     });
   }
   document.getElementById('customer-count-label').textContent = `${list.length} customer${list.length !== 1 ? 's' : ''}`;
@@ -4309,7 +4352,7 @@ function renderCustomers() {
     const evictionBadge = hasEviction ? ' <span class="badge badge-evict"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>EVICTION</span>' : '';
     return `
       <tr class="${isNewCustomer ? 'new-customer-row' : ''}">
-        <td><strong>${rentals[0] ? rentals[0].rental_id : '—'}</strong></td>
+        <td><strong class="acct-no">${escHtml(c.account_number || '—')}</strong></td>
         <td><span class="table-link" onclick="navigate('customer-profile',${c.customer_id})">${c.first_name} ${c.last_name}</span>${newBadge}${evictionBadge}</td>
         <td style="white-space:nowrap;">${c.phone||'—'}</td>
         <td>${c.email||'—'}</td>
@@ -4431,7 +4474,7 @@ async function renderProfileOverview() {
         </div>
         <div class="card-body" style="font-size:14px;">
           <dl class="detail-list">
-            <dt>Customer ID</dt><dd>CID-${String(c.customer_id).padStart(4,'0')}</dd>
+            <dt>Account Number</dt><dd class="acct-no">${escHtml(c.account_number || '—')}</dd>
             <dt>Name</dt><dd>${c.first_name} ${c.last_name}</dd>
             <dt>Phone</dt><dd><a href="tel:${c.phone}">${c.phone||'—'}</a></dd>
             <dt>Email</dt><dd>${c.email ? `<a href="mailto:${c.email}">${c.email}</a>` : '—'}</dd>
@@ -5712,6 +5755,8 @@ async function importData(event) {
           for (const item of src) {
             // Ledger entries are never overwritten: one already here with the same transaction is kept
             if (store === 'ledger') await txRun(['ledger'], t => t.addOnce('ledger', item)).catch(()=>{});
+            // A customer whose account number is already someone else's here gets a new number after reload
+            else if (store === 'customers') await txPut(store, item).catch(() => { delete item.account_number; return txPut(store, item).catch(()=>{}); });
             else await txPut(store, item).catch(()=>{});
           }
         }
@@ -5751,7 +5796,7 @@ async function importCustomerListData() {
     if (existing) {
       custId = existing.customer_id;
     } else {
-      custId = await txAdd('customers', {
+      custId = await addCustomer({
         first_name: entry.first,
         last_name: entry.last,
         phone: '',
@@ -6350,7 +6395,7 @@ async function saveNewCustomer() {
     status: 'active',
     created_at: isoToday()
   };
-  const customerId = await txAdd('customers', obj);
+  const customerId = await addCustomer(obj);
   // Feature 2: Save DL photo to documents if provided
   if (dlData) {
     const dlDate = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
@@ -6581,7 +6626,7 @@ function wizardFilterCustomers(q) {
   const list = document.getElementById('wz-customer-list');
   if (!list) return;
   const filtered = q
-    ? allCustomers.filter(c => c.status === 'active' && (`${c.first_name} ${c.last_name} ${c.phone||''} ${c.email||''}`).toLowerCase().includes(q.toLowerCase()))
+    ? allCustomers.filter(c => c.status === 'active' && (`${c.first_name} ${c.last_name} ${c.phone||''} ${c.email||''} ${c.account_number||''}`).toLowerCase().includes(q.toLowerCase()))
     : allCustomers.filter(c => c.status === 'active');
   list.innerHTML = filtered.map(c => wizardCustomerRow(c)).join('') || '<div style="padding:16px;color:var(--text-muted);">No customers found</div>';
 }
@@ -6846,7 +6891,7 @@ async function confirmRental() {
       if (customerId === 'new') {
         const nc = { ...wizardState.newCustomerData, status: 'active', created_at: today };
         if (wizardState.ec) { nc.ec_name = wizardState.ec.name; nc.ec_phone = wizardState.ec.phone; }
-        customerId = await t.add('customers', nc);
+        customerId = await addCustomerTx(t, nc);
         customerName = `${nc.first_name} ${nc.last_name}`;
         await t.log(customerId, `New customer created: ${nc.first_name} ${nc.last_name}`);
       } else {
@@ -7710,6 +7755,7 @@ async function initApp() {
     await openDB();
     await syncBrandingFromDB();
     await seedDemoData();
+    await assignMissingAccountNumbers();
     await migrateToLedger();     // one-time: turn old balance fields and payments into ledger entries
     await migrateDepositCharges(); // one-time: bill deposits that earlier move-ins stored but never charged
     await runBilling();          // post rent due through today, then late fees after the grace period
