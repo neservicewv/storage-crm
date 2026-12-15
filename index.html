@@ -1587,7 +1587,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
               </div>
               <div class="form-group">
                 <label>Phone Number</label>
-                <input type="text" class="form-control" id="set-biz-phone" value="" placeholder="(555) 555-5555">
+                <input type="tel" class="form-control" id="set-biz-phone" value="" placeholder="(555) 555-5555" autocomplete="off">
               </div>
               <div class="form-group addr-fieldset"><label class="addr-legend">Facility Address</label><div class="addr-group" data-addr="set-biz-addr" data-addr-static></div></div>
               <div class="form-group">
@@ -1898,7 +1898,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
         <div class="form-group"><label>Last Name *</label><input type="text" class="form-control" id="ec-last"></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Primary Phone</label><input type="tel" class="form-control" id="ec-phone"></div>
+        <div class="form-group"><label>Primary Phone</label><input type="tel" class="form-control" id="ec-phone" placeholder="(000) 000-0000"></div>
         <div class="form-group"><label>Email</label><input type="email" class="form-control" id="ec-email"></div>
       </div>
       <!-- Additional Phone Numbers -->
@@ -1910,7 +1910,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
       <div class="form-group addr-fieldset"><label class="addr-legend">Mailing Address</label><div class="addr-group" data-addr="ec-addr" data-addr-static></div></div>
       <div class="form-row">
         <div class="form-group"><label>Emergency Contact Name</label><input type="text" class="form-control" id="ec-ec-name"></div>
-        <div class="form-group"><label>Emergency Contact Phone</label><input type="tel" class="form-control" id="ec-ec-phone"></div>
+        <div class="form-group"><label>Emergency Contact Phone</label><input type="tel" class="form-control" id="ec-ec-phone" placeholder="(000) 000-0000"></div>
       </div>
       <div class="form-group">
         <label>Status</label>
@@ -3171,6 +3171,41 @@ async function migrateToLedger() {
 }
 
 // =================== RECEIPTS ========================
+// ---- Phone numbers: every phone field formats itself as (304) 555-1234 while typing or pasting ----
+function formatPhone(v) {
+  const raw = String(v || '').trim();
+  if (!raw || raw.startsWith('+')) return raw;                 // international numbers are left as typed
+  let d = raw.replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);          // drop a leading US country code
+  const ext = d.length > 10 ? d.slice(10) : '';
+  d = d.slice(0, 10);
+  let out = d.length > 6 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : d.length ? `(${d}` : '';
+  return ext ? `${out} x${ext}` : out;
+}
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (!(el instanceof HTMLInputElement) || el.type !== 'tel') return;
+  if (el.value.trim().startsWith('+')) return;
+  const prev = el.dataset.prevPhone || '';
+  let val = el.value, caret = el.selectionStart ?? val.length;
+  // Backspacing over a ")", " " or "-" removes the digit before it, so deleting never gets stuck
+  if (ev.inputType === 'deleteContentBackward' && val.replace(/\D/g, '') === prev.replace(/\D/g, '') && caret > 0) {
+    const before = val.slice(0, caret), i = before.search(/\d\D*$/);
+    if (i >= 0) { val = val.slice(0, i) + val.slice(i + 1); caret = i; }
+  }
+  const digitsLeft = val.slice(0, caret).replace(/\D/g, '').length;
+  const out = formatPhone(val);
+  el.value = out; el.dataset.prevPhone = out;
+  let pos = 0, n = 0;
+  while (pos < out.length && n < digitsLeft) { if (/\d/.test(out[pos])) n++; pos++; }
+  if (document.activeElement === el) try { el.setSelectionRange(pos, pos); } catch (e) {}
+}, true);
+// Numbers filled in from saved records are shown the same way
+document.addEventListener('focusin', ev => {
+  const el = ev.target;
+  if (el instanceof HTMLInputElement && el.type === 'tel' && el.value) { el.value = formatPhone(el.value); el.dataset.prevPhone = el.value; }
+}, true);
+
 // ---- Addresses: street, city, state (dropdown) and ZIP are separate fields everywhere ----
 const US_STATES = [['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['DC','District of Columbia'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming'],['PR','Puerto Rico'],['GU','Guam'],['VI','U.S. Virgin Islands'],['AS','American Samoa'],['MP','Northern Mariana Islands']];
 // The four fields; ids are <prefix>-street, -city, -state, -zip
@@ -5346,7 +5381,7 @@ async function loadSettings() {
   const all = await txGetAll('settings');
   all.forEach(s => settings[s.key] = s.value);
   if (settings.biz_name) document.getElementById('set-biz-name').value = settings.biz_name;
-  if (settings.biz_phone) document.getElementById('set-biz-phone').value = settings.biz_phone;
+  if (settings.biz_phone) document.getElementById('set-biz-phone').value = formatPhone(settings.biz_phone);
   fillAddr('set-biz-addr', settings.biz_addr_parts || settings.biz_addr || '');
   if (settings.biz_email) document.getElementById('set-biz-email').value = settings.biz_email;
   pendingLogo = settings.biz_logo || '';
@@ -6359,11 +6394,11 @@ async function openEditCustomerModal(customerId) {
   document.getElementById('ec-id').value = c.customer_id;
   document.getElementById('ec-first').value = c.first_name||'';
   document.getElementById('ec-last').value = c.last_name||'';
-  document.getElementById('ec-phone').value = c.phone||'';
+  document.getElementById('ec-phone').value = formatPhone(c.phone||'');
   document.getElementById('ec-email').value = c.email||'';
   fillAddr('ec-addr', c);
   document.getElementById('ec-ec-name').value = c.ec_name||'';
-  document.getElementById('ec-ec-phone').value = c.ec_phone||'';
+  document.getElementById('ec-ec-phone').value = formatPhone(c.ec_phone||'');
   document.getElementById('ec-status').value = c.status||'active';
   // Load additional phones
   const container = document.getElementById('ec-additional-phones');
@@ -6510,7 +6545,7 @@ function renderWizardCustomerContent() {
         <div class="form-group"><label>Last Name *</label><input type="text" class="form-control" id="wz-last" value="${wizardState.newCustomerData?.last_name||''}"></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Phone *</label><input type="tel" class="form-control" id="wz-phone" value="${wizardState.newCustomerData?.phone||''}"></div>
+        <div class="form-group"><label>Phone *</label><input type="tel" class="form-control" id="wz-phone" placeholder="(000) 000-0000" value="${escAttr(formatPhone(wizardState.newCustomerData?.phone||''))}"></div>
         <div class="form-group"><label>Email</label><input type="email" class="form-control" id="wz-email" value="${wizardState.newCustomerData?.email||''}"></div>
       </div>
       <div class="form-group addr-fieldset"><label class="addr-legend">Mailing Address</label>${addrFieldsHtml('wz-addr', wizardState.newCustomerData || { address_state: facilityState() })}</div>
@@ -6609,7 +6644,7 @@ function renderWizardStep3(body, footer) {
       <div class="form-group"><label for="wz-ec-name">Emergency Contact Name</label>
         <input type="text" class="form-control" id="wz-ec-name" autocomplete="off" value="${escAttr(wizardEC().name)}"></div>
       <div class="form-group"><label for="wz-ec-phone">Emergency Contact Phone</label>
-        <input type="tel" class="form-control" id="wz-ec-phone" autocomplete="off" value="${escAttr(wizardEC().phone)}"></div>
+        <input type="tel" class="form-control" id="wz-ec-phone" autocomplete="off" placeholder="(000) 000-0000" value="${escAttr(formatPhone(wizardEC().phone))}"></div>
     </div>
     <div class="form-group"><label>Notes</label>
       <textarea class="form-control" id="wz-notes" placeholder="Any notes about this rental agreement…">${wizardState.notes||''}</textarea></div>
@@ -7379,7 +7414,7 @@ function addPhoneField(containerId, value='') {
   if (!container) return;
   const div = document.createElement('div');
   div.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;align-items:center;';
-  div.innerHTML = `<input type="tel" class="form-control" placeholder="(000) 000-0000" value="${escAttr(value)}" style="flex:1;">
+  div.innerHTML = `<input type="tel" class="form-control" placeholder="(000) 000-0000" value="${escAttr(formatPhone(value))}" style="flex:1;">
     <button type="button" class="btn btn-xs btn-ghost" onclick="this.parentElement.remove()" style="color:var(--status-late-11);"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`;
   container.appendChild(div);
 }
@@ -7453,7 +7488,7 @@ async function convertWLEntry(wlId) {
   document.getElementById('nc-modal-title').textContent = 'Convert to Customer';
   document.getElementById('nc-first').value = entry.first_name || '';
   document.getElementById('nc-last').value = entry.last_name || '';
-  document.getElementById('nc-phone').value = entry.phone || '';
+  document.getElementById('nc-phone').value = formatPhone(entry.phone || '');
   document.getElementById('nc-email').value = entry.email || '';
   document.getElementById('nc-notes').value = entry.notes || '';
   (entry.additional_phones || []).forEach(ph => addPhoneField('nc-additional-phones', ph));
@@ -7532,7 +7567,7 @@ function openWaitingListModal(wlId) {
     if (!entry) return;
     document.getElementById('wl-first').value = entry.first_name||'';
     document.getElementById('wl-last').value = entry.last_name||'';
-    document.getElementById('wl-phone').value = entry.phone||'';
+    document.getElementById('wl-phone').value = formatPhone(entry.phone||'');
     document.getElementById('wl-email').value = entry.email||'';
     document.getElementById('wl-unit-size').value = entry.preferred_size||'';
     document.getElementById('wl-followup').value = entry.followup_date||'';
