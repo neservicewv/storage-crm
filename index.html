@@ -7441,12 +7441,17 @@ function renderWizardStep2(body, footer) {
     <div id="wizard-customer-content"></div>
   `;
   renderWizardCustomerContent();
-  if (wizardState.customerId) footer.innerHTML += `<button class="btn btn-primary" onclick="wizardNext()">Next: Rental Info <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>`;
+  // New customer: Next checks the form and keeps it (no separate "Use This Customer" step)
+  if (wizardState.customerMode === 'new') footer.innerHTML += `<button class="btn btn-primary" onclick="if (wizardSaveNewCustomer()) wizardNext()">Next: Rental Info <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>`;
+  else if (wizardState.customerId && wizardState.customerId !== 'new') footer.innerHTML += `<button class="btn btn-primary" onclick="wizardNext()">Next: Rental Info <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>`;
 }
 
 function wizardSetCustomerMode(mode) {
   wizardState.customerMode = mode;
-  if (mode === 'existing') { wizardState.newCustomerData = null; wizardState.dlData = null; }
+  if (mode === 'existing') {
+    wizardState.newCustomerData = null; wizardState.dlData = null;
+    if (wizardState.customerId === 'new') { wizardState.customerId = null; wizardState.customerName = ''; }
+  }
   updateWizardUI();
 }
 
@@ -7501,7 +7506,6 @@ function renderWizardCustomerContent() {
           <br><button type="button" class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="wizardClearDL()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Remove</button>
         </div>
       </div>
-      <button class="btn btn-outline-green" onclick="wizardSaveNewCustomer()"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Use This Customer</button>
     `;
   } else {
     const customers = allCustomers.filter(c => c.status === 'active');
@@ -7548,16 +7552,20 @@ function wizardSaveNewCustomer() {
   const first = document.getElementById('wz-first').value.trim();
   const last = document.getElementById('wz-last').value.trim();
   const phone = document.getElementById('wz-phone').value.trim();
-  if (!first || !last || !phone) { toast('First name, last name, and phone are required.', 'error'); return; }
-  const wzAddr = readAddr('wz-addr'); if (!wzAddr) return;
+  if (!first || !last || !phone) {
+    toast('First name, last name, and phone are required.', 'error');
+    const el = document.getElementById(!first ? 'wz-first' : !last ? 'wz-last' : 'wz-phone');
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true });
+    return false;
+  }
+  const wzAddr = readAddr('wz-addr'); if (!wzAddr) return false;
   wizardState.newCustomerData = { ...wzAddr,
     first_name: first, last_name: last, phone,
     email: document.getElementById('wz-email').value.trim(),
   };
   wizardState.customerId = 'new';
   wizardState.customerName = `${first} ${last}`;
-  toast(`Customer "${first} ${last}" ready.`);
-  updateWizardUI();
+  return true;
 }
 
 // Emergency contact shown in step 3: what was typed, else what the customer already has on file
