@@ -569,6 +569,25 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .tab-btn:hover { color: var(--text-primary); }
 .tab-btn.active { color: var(--brand-ink); border-bottom-color: var(--brand); }
 .tab-pane { display: none; }
+/* Payment options (Settings) */
+.pm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; align-items: start; }
+.pm-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.pm-item.on { border-color: var(--brand); background: var(--brand-tint); }
+.pm-item .login-remember { font-size: 14px; font-weight: 600; color: var(--text-primary); min-height: 28px; }
+.pm-item .pm-detail { margin-top: 8px; display: none; }
+.pm-item.on .pm-detail { display: block; }
+.pm-item .pm-detail label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+@media (max-width: 760px) { .pm-grid { grid-template-columns: 1fr; } }
+/* Print & Share */
+.share-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.share-btn { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface, #fff); color: var(--text-primary); font-family: var(--font); text-align: left; cursor: pointer; transition: border-color var(--transition), background var(--transition); }
+.share-btn:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-tint); }
+.share-btn:disabled { opacity: .55; cursor: not-allowed; }
+.share-btn .ic { width: 24px; height: 24px; flex: 0 0 24px; color: var(--brand-ink); }
+.share-btn strong { display: block; font-size: 15px; }
+.share-btn small { display: block; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.acs-preview { background: #fff; overflow-x: auto; }
+@media (max-width: 760px) { .share-actions { grid-template-columns: 1fr; } }
 .tab-pane.active { display: block; }
 
 /* =================== MODAL =================== */
@@ -1179,7 +1198,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 </style>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M7 8h10"/><path d="M7 12h6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol><symbol id="i-unit" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 22V10h12v12"/><path d="M6 14h12"/><path d="M6 18h12"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol><symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></symbol><symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol><symbol id="i-trending" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M7 8h10"/><path d="M7 12h6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol><symbol id="i-unit" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 22V10h12v12"/><path d="M6 14h12"/><path d="M6 18h12"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol><symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></symbol><symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol><symbol id="i-trending" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol></svg>
 
 <!-- ============================================================
      LOGIN SCREEN
@@ -1391,12 +1410,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
           <button class="tab-btn" onclick="switchProfileTab('notes',this)"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>Notes</button>
           <button class="tab-btn" onclick="switchProfileTab('documents',this)"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Documents</button>
           <button class="tab-btn" onclick="switchProfileTab('activity',this)"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Activity</button>
+          <button class="tab-btn" onclick="switchProfileTab('share',this)"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Print &amp; Share</button>
         </div>
         <div id="profile-tab-overview" class="tab-pane active"></div>
         <div id="profile-tab-payments" class="tab-pane"></div>
         <div id="profile-tab-notes" class="tab-pane"></div>
         <div id="profile-tab-documents" class="tab-pane"></div>
         <div id="profile-tab-activity" class="tab-pane"></div>
+        <div id="profile-tab-share" class="tab-pane"></div>
       </div>
 
       <!-- ========== UNITS PAGE ========== -->
@@ -1648,6 +1669,13 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
                 </div>
               </div>
               <button class="btn btn-primary" onclick="saveSettings()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
+            </div>
+          </div>
+          <div class="card" id="pay-methods-card" style="grid-column:1/-1;">
+            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Payment Options</span><span class="muted" style="font-size:12px;">Check each one you take and add where customers send it. These print on the customer's Print &amp; Share summary.</span></div>
+            <div class="card-body">
+              <div class="pm-grid" id="pm-list"></div>
+              <button class="btn btn-primary" style="margin-top:14px;" onclick="savePaymentMethods()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Payment Options</button>
             </div>
           </div>
           <div class="card">
@@ -4536,6 +4564,7 @@ async function switchProfileTab(tab, el) {
   else if (tab === 'notes') renderProfileNotes();
   else if (tab === 'documents') renderProfileDocuments();
   else if (tab === 'activity') renderProfileActivity();
+  else if (tab === 'share') renderProfileShare();
 }
 
 async function renderProfileOverview() {
@@ -4884,6 +4913,7 @@ function describeActivity(l) {
   if ((r = m(/^New customer created: (.*)$/))) return D('account', 'i-user', 'navy', 'Customer added', 'Added during move-in');
   if (/^Converted from the waiting list\.?$/.test(msg)) return D('account', 'i-clipboard', 'navy', 'Added from the waiting list', '');
   if (/^Customer information updated\.?$/.test(msg)) return D('account', 'i-edit', 'navy', 'Contact details updated', '');
+  if ((r = m(/^Account summary (printed|downloaded as PDF|opened in an email to (.+?))\.?$/))) return D('account', r[1] === 'printed' ? 'i-printer' : r[2] ? 'i-mail' : 'i-download', 'navy', r[2] ? 'Account summary emailed' : `Account summary ${r[1]}`, r[2] ? `Opened in an email to ${r[2]}` : '');
   return D('other', 'i-clock', 'gray', msg || 'Activity', '');
 }
 const ACTIVITY_CATS = [['all','All'],['money','Payments & Fees'],['rental','Units & Rent'],['note','Notes & Docs'],['account','Account'],['alert','Alerts']];
@@ -4912,6 +4942,400 @@ function activityRowHtml(l, opts) {
 let profileActivityFilter = 'all';
 let profileActivityFor = null;
 function setProfileActivityFilter(cat) { profileActivityFilter = cat; renderProfileActivity(); }
+
+// =================== PRINT & SHARE (account summary) ========================
+// One summary of the customer's account, with the business logo, name, address, phone and email.
+// The same data feeds the on-screen preview, the printout, the email text and the PDF.
+function ordinalDay(n) { n = parseInt(n, 10); if (!n) return ''; const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+// Summary for a customer, written for someone who has just signed up: what they pay each month,
+// when it is due, the grace period and late fee from Settings, and the deposit held.
+function accountSummaryData() {
+  const c = profileCustomer;
+  const f = receiptFacility(), b = loadCachedBranding() || {};
+  const fa = addrParts(window._facility?.addressParts || window._facility?.address || f.address || '');
+  const cityLine = [fa.city, [fa.state, fa.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const units = profileRentals.slice()
+    .sort((a, b2) => (a.status === 'active' ? 0 : 1) - (b2.status === 'active' ? 0 : 1) || String(b2.move_in_date || '').localeCompare(String(a.move_in_date || '')))
+    .map(r => {
+      const u = allUnits.find(x => x.unit_id === r.unit_id);
+      const day = r.bill_day || parseInt(String(r.next_due_date || r.first_due_date || '').slice(8), 10) || 0;
+      return { unit: u ? '#' + u.unit_number : '?', size: u?.unit_size || '', rateCents: toCents(r.monthly_rate || 0), moveIn: r.move_in_date || '', moveOut: r.move_out_date || '', active: r.status === 'active', dueDay: day, nextDue: r.status === 'active' ? (r.next_due_date || '') : '', depositHeld: finRental(r.rental_id).depositHeld };
+    });
+  const active = units.filter(u => u.active);
+  const days = [...new Set(active.map(u => u.dueDay).filter(Boolean))].sort((a, b2) => a - b2);
+  const bs = typeof BILLING !== 'undefined' ? BILLING : { lateFeeCents: 0, grace: 0 };
+  const grace = bs.grace || 0, fee = bs.lateFeeCents || 0;
+  const dueText = days.length ? `the ${days.map(ordinalDay).join(' and ')} of each month` : '';
+  const graceText = !active.length ? '' : grace > 0
+    ? `There is a ${grace}-day grace period after each due date.${fee ? ` Rent not paid within the grace period gets a ${money(fee)} late fee.` : ''}`
+    : fee ? `Rent not paid by the due date gets a ${money(fee)} late fee.` : '';
+  return {
+    biz: { name: f.name, logo: b.logo || '', street: fa.street, cityLine, address: f.address, phone: f.phone ? formatPhone(f.phone) : '', email: f.email || '' },
+    customer: {
+      name: `${c.first_name || ''} ${c.last_name || ''}`.trim(), first: c.first_name || '', account: c.account_number || '',
+      phone: c.phone ? formatPhone(c.phone) : '', email: (c.email || '').trim(), address: formatAddress(c),
+      since: c.created_at ? fmtDate(String(c.created_at).slice(0, 10)) : '', status: capitalize(c.status || 'active'),
+      ecName: c.ec_name || '', ecPhone: c.ec_phone ? formatPhone(c.ec_phone) : ''
+    },
+    depositHeld: units.reduce((s, u) => s + u.depositHeld, 0),
+    monthlyCents: active.reduce((s, u) => s + u.rateCents, 0),
+    nextDue: active.map(u => u.nextDue).filter(Boolean).sort()[0] || '',
+    dueText, dueDays: days, grace, lateFeeCents: fee, graceText,
+    payMethods: acceptedPaymentMethods().map(x => ({ id: x.id, name: x.name, detail: x.detail })),
+    units,
+    prepared: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  };
+}
+
+const ACCOUNT_SUMMARY_CSS = `.acs{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#000;background:#fff;font-size:13px;line-height:1.45;max-width:800px;margin:0 auto}
+.acs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:2px solid #000;padding-bottom:12px;margin-bottom:14px}
+.acs-logo{display:block;max-height:64px;max-width:200px;object-fit:contain;margin-bottom:6px}
+.acs-biz{font-size:20px;font-weight:800}.acs-contact{text-align:right;font-size:12.5px;max-width:50%;overflow-wrap:anywhere}
+.acs-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.acs-title h2{font-size:17px;margin:0}.acs-title span{font-size:12px;color:#333}
+.acs-sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px;color:#333}
+.acs-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}.acs-info div{display:flex;gap:8px;min-width:0}.acs-info b{flex:0 0 120px;font-weight:600;color:#444}.acs-info span{min-width:0;overflow-wrap:anywhere}
+.acs-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #999;border-radius:6px;overflow:hidden}
+.acs-stat{padding:8px 10px;border-right:1px solid #ccc;background:#f3f3f3}.acs-stat:last-child{border-right:none}.acs-stat small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#444}.acs-stat strong{font-size:16px}
+.acs table{width:100%;border-collapse:collapse;font-size:12px}.acs th,.acs td{border-bottom:1px solid #ccc;padding:5px 6px;text-align:left;vertical-align:top}.acs th{background:#eee;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
+.acs .num{text-align:right;white-space:nowrap}.acs .acs-rev td{color:#777;text-decoration:line-through}.acs .acs-sub{font-size:11px;color:#555}
+.acs-pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}.acs-pay div{min-width:0;overflow-wrap:anywhere}.acs-pay b{display:block}.acs-pay span{font-size:12px;color:#333}.acs-payonline{border:1px solid #999;border-radius:6px;padding:7px 10px;margin-bottom:8px;background:#f3f3f3;overflow-wrap:anywhere}.acs-payonline a{color:#000;font-weight:700}@media (max-width:640px){.acs-pay{grid-template-columns:repeat(2,minmax(0,1fr))}}.acs-terms{margin-top:10px;font-size:12.5px;line-height:1.5}.acs-foot{margin-top:18px;padding-top:10px;border-top:1px solid #999;font-size:12px;text-align:center;color:#333}
+@media (max-width:640px){.acs-head{flex-direction:column}.acs-contact{text-align:left;max-width:none}.acs-info{grid-template-columns:1fr}.acs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.acs-stat:nth-child(2){border-right:none}.acs-stat:nth-child(-n+2){border-bottom:1px solid #ccc}.acs-info b{flex-basis:110px}}`;
+
+function accountSummaryHtml(d) {
+  const E = escHtml, c = d.customer, z = d.biz;
+  const info = (k, v) => v ? `<div><b>${k}</b><span>${E(v)}</span></div>` : '';
+  return `<div class="acs">
+    <header class="acs-head">
+      <div>${z.logo ? `<img class="acs-logo" src="${E(z.logo)}" alt="">` : ''}<div class="acs-biz">${E(z.name)}</div></div>
+      <div class="acs-contact">${z.street ? `<div>${E(z.street)}</div>` : ''}${z.cityLine ? `<div>${E(z.cityLine)}</div>` : ''}${z.phone ? `<div>${E(z.phone)}</div>` : ''}${z.email ? `<div>${E(z.email)}</div>` : ''}</div>
+    </header>
+    <div class="acs-title"><h2>Account Summary</h2><span>Prepared ${E(d.prepared)}</span></div>
+    <div class="acs-sec">Customer</div>
+    <div class="acs-info">
+      ${info('Name', c.name)}${info('Account number', c.account)}${info('Phone', c.phone)}${info('Email', c.email)}
+      ${info('Address', c.address)}${info('Customer since', c.since)}${info('Emergency contact', [c.ecName, c.ecPhone].filter(Boolean).join(' · '))}${info('Status', c.status)}
+    </div>
+    <div class="acs-sec">Monthly billing</div>
+    <div class="acs-stats">
+      <div class="acs-stat"><small>Monthly rent</small><strong>${money(d.monthlyCents)}</strong>${d.units.filter(u => u.active).length > 1 ? `<div class="acs-sub">for ${d.units.filter(u => u.active).length} units</div>` : ''}</div>
+      <div class="acs-stat"><small>Rent due date</small><strong>${d.dueDays.length ? E(d.dueDays.map(ordinalDay).join(' & ')) : '—'}</strong>${d.dueDays.length ? '<div class="acs-sub">of each month</div>' : ''}</div>
+      <div class="acs-stat"><small>Next payment due</small><strong>${d.nextDue ? E(fmtDate(d.nextDue)) : '—'}</strong>${d.nextDue ? `<div class="acs-sub">${money(d.monthlyCents)}</div>` : ''}</div>
+      <div class="acs-stat"><small>Deposit held</small><strong>${money(d.depositHeld)}</strong></div>
+    </div>
+    ${d.dueText || d.graceText ? `<div class="acs-terms">${d.dueText ? `Rent of <b>${money(d.monthlyCents)}</b> is due on <b>${E(d.dueText)}</b>. ` : ''}${E(d.graceText)}</div>` : ''}
+    ${d.payMethods.length ? `<div class="acs-sec">Payment options</div>
+    ${d.payMethods.filter(x => x.id === 'online' && x.detail).map(x => `<div class="acs-payonline"><b>Pay online:</b> <a href="${E(x.detail)}" target="_blank" rel="noopener">${E(x.detail.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`).join('')}
+    <div class="acs-pay">${d.payMethods.filter(x => x.id !== 'online').map(x => `<div><b>${E(x.name)}</b>${x.detail ? `<span>${E(x.detail)}</span>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="acs-sec">Units</div>
+    ${d.units.length ? `<table><thead><tr><th>Unit</th><th>Size</th><th class="num">Monthly rent</th><th>Moved in</th><th>Rent due</th></tr></thead><tbody>
+      ${d.units.map(u => `<tr><td>${E(u.unit)}</td><td>${E(u.size || '—')}</td><td class="num">${money(u.rateCents)}</td><td>${u.moveIn ? E(fmtDate(u.moveIn)) : '—'}</td><td>${u.active ? (u.dueDay ? `${E(ordinalDay(u.dueDay))} of each month` : '—') : `Moved out${u.moveOut ? ' ' + E(fmtDate(u.moveOut)) : ''}`}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="acs-sub">No units rented yet.</div>'}
+    <div class="acs-foot">Questions about your account? ${z.phone ? `Call ${E(z.phone)}` : ''}${z.phone && z.email ? ' or email ' : ''}${z.email ? E(z.email) : ''}${!z.phone && !z.email ? 'Contact our office.' : '.'}<br>Thank you for storing with ${E(z.name)}.</div>
+  </div>`;
+}
+
+function accountSummaryText(d) {
+  const c = d.customer, z = d.biz, L = [];
+  L.push(`Hi ${c.first || c.name},`, '', `Here is a summary of your storage account with ${z.name}.`, '');
+  L.push('ACCOUNT', `Name: ${c.name}`);
+  if (c.account) L.push(`Account number: ${c.account}`);
+  if (c.phone) L.push(`Phone: ${c.phone}`);
+  if (c.email) L.push(`Email: ${c.email}`);
+  if (c.address) L.push(`Address: ${c.address}`);
+  L.push('', 'MONTHLY BILLING', `Monthly rent: ${money(d.monthlyCents)}`);
+  if (d.dueText) L.push(`Rent due date: ${d.dueText.replace(/^the /, '')}`);
+  if (d.nextDue) L.push(`Next payment due: ${fmtDate(d.nextDue)}`);
+  if (d.grace > 0) L.push(`Grace period: ${d.grace} days`);
+  if (d.lateFeeCents) L.push(`Late fee: ${money(d.lateFeeCents)}`);
+  L.push(`Security deposit held: ${money(d.depositHeld)}`);
+  if (d.payMethods.length) {
+    L.push('', 'PAYMENT OPTIONS');
+    d.payMethods.forEach(x => L.push(`${x.name}${x.detail ? ': ' + x.detail : ''}`));
+  }
+  if (d.units.length) {
+    L.push('', 'UNITS');
+    d.units.forEach(u => L.push(`Unit ${u.unit}${u.size ? ` (${u.size})` : ''}: ${money(u.rateCents)} a month, ${u.active ? `moved in ${fmtDate(u.moveIn)}${u.dueDay ? `, rent due the ${ordinalDay(u.dueDay)}` : ''}` : `moved out ${u.moveOut ? fmtDate(u.moveOut) : ''}`.trim()}`));
+  }
+  L.push('', `Questions? ${z.phone ? `Call us at ${z.phone} or reply to this email.` : 'Just reply to this email.'}`, '', 'Thank you,', z.name);
+  [z.street, z.cityLine, z.phone, z.email].filter(Boolean).forEach(x => L.push(x));
+  return L.join('\r\n');
+}
+
+function renderProfileShare() {
+  if (!document.getElementById('acs-style')) { const st = document.createElement('style'); st.id = 'acs-style'; st.textContent = ACCOUNT_SUMMARY_CSS; document.head.appendChild(st); }
+  const el = document.getElementById('profile-tab-share');
+  const d = accountSummaryData();
+  const email = d.customer.email;
+  el.innerHTML = `
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Print &amp; Share</span><span class="muted" style="font-size:12px;">A summary of this account with your business name, logo and contact details.</span></div>
+      <div class="card-body">
+        <div class="share-actions">
+          <button class="share-btn" id="share-print" onclick="printAccountSummary()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg><span><strong>Print Summary</strong><small>Opens the print window</small></span></button>
+          <button class="share-btn" id="share-email" onclick="emailAccountSummary()" ${email ? '' : 'disabled'}><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><span><strong>Email Summary</strong><small>${email ? `To ${escHtml(email)}` : 'No email on file'}</small></span></button>
+          <button class="share-btn" id="share-pdf" onclick="downloadAccountSummaryPdf()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><strong>Download PDF</strong><small>Save or attach to an email</small></span></button>
+        </div>
+        ${email ? `<p class="muted" style="font-size:12px;margin:10px 0 0;">Email Summary opens a new email in your email app, addressed to ${escHtml(email)}, with the summary written in. Email apps can't attach files from a link, so to send the PDF with your logo, download it and attach it to that email.</p>`
+          : `<p style="font-size:13px;margin:10px 0 0;">This customer has no email address. <button class="btn btn-xs btn-ghost" onclick="openEditCustomerModal(${profileCustomer.customer_id})"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Add email</button></p>`}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Preview</span></div>
+      <div class="card-body acs-preview">${accountSummaryHtml(d)}</div>
+    </div>`;
+}
+
+function accountSummaryFileName(d) {
+  const slug = s => String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `Account-Summary-${slug(d.customer.name) || 'Customer'}${d.customer.account ? '-' + d.customer.account : ''}-${new Date().toISOString().slice(0, 10)}`;
+}
+
+async function printAccountSummary() {
+  const d = accountSummaryData();
+  const w = window.open('', '_blank', 'width=900,height=760');
+  if (!w) { toast('Allow pop-ups to print the summary.', 'error'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(accountSummaryFileName(d))}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;padding:24px;background:#fff}@page{margin:14mm}@media print{body{padding:0}}${ACCOUNT_SUMMARY_CSS}</style></head><body>${accountSummaryHtml(d)}<scr` + `ipt>window.onload=function(){window.onafterprint=function(){window.close();};window.print();};<\/script></body></html>`);
+  w.document.close();
+  await logActivity(profileCustomer.customer_id, 'Account summary printed.');
+}
+
+async function emailAccountSummary() {
+  const d = accountSummaryData();
+  const to = d.customer.email.replace(/\s+/g, '');
+  if (!to) { toast('Add an email address to this customer first.', 'error'); return; }
+  const subject = `Your account summary from ${d.biz.name}`;
+  const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(accountSummaryText(d))}`;
+  const a = document.createElement('a');
+  a.href = href; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(`Opening a new email to ${to}…`);
+  await logActivity(profileCustomer.customer_id, `Account summary opened in an email to ${to}.`);
+}
+
+async function downloadAccountSummaryPdf() {
+  const btn = document.getElementById('share-pdf');
+  if (btn) btn.disabled = true;
+  try {
+    const d = accountSummaryData();
+    const bytes = await accountSummaryPdf(d);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = accountSummaryFileName(d) + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('PDF downloaded.', 'success');
+    await logActivity(profileCustomer.customer_id, 'Account summary downloaded as PDF.');
+  } catch (err) {
+    console.error(err);
+    toast('Could not make the PDF. Try Print Summary and choose "Save as PDF".', 'error');
+  } finally { if (btn) btn.disabled = false; }
+}
+
+// ---- Small built-in PDF writer (works offline, no libraries) ----
+// Letter size, Helvetica text, the logo as a JPEG. Coordinates are points from the top-left.
+function pdfStr(s) {
+  const map = { '—': '\x97', '–': '\x96', '•': '\x95', '·': '\xb7', '‘': '\x91', '’': '\x92', '“': '\x93', '”': '\x94', '…': '\x85', '−': '-', ' ': ' ' };
+  let out = '';
+  for (const ch of String(s == null ? '' : s)) {
+    let c = map[ch];
+    if (c == null) { const k = ch.charCodeAt(0); c = (k < 32 || (k >= 127 && k < 160) || k > 255) ? '?' : ch; }
+    out += (c === '\\' || c === '(' || c === ')') ? '\\' + c : c;
+  }
+  return out;
+}
+class SimplePdf {
+  constructor() { this.W = 612; this.H = 792; this.pages = []; this.images = []; this.addPage(); this._ctx = document.createElement('canvas').getContext('2d'); }
+  addPage() { this.ops = []; this.pages.push(this.ops); }
+  width(s, size, bold) { this._ctx.font = `${bold ? 'bold ' : ''}100px Helvetica, Arial, "Liberation Sans", sans-serif`; return this._ctx.measureText(String(s)).width * size / 100; }
+  fit(s, maxW, size, bold) {
+    s = String(s || ''); if (this.width(s, size, bold) <= maxW) return s;
+    while (s.length > 1 && this.width(s + '…', size, bold) > maxW) s = s.slice(0, -1);
+    return s.trimEnd() + '…';
+  }
+  wrap(s, maxW, size, bold) {
+    const words = String(s || '').split(/\s+/).filter(Boolean), lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (this.width(t, size, bold) <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }
+    if (cur) lines.push(cur);
+    return lines.map(l => this.fit(l, maxW, size, bold));
+  }
+  static rgb(c) { return (c || [0, 0, 0]).map(v => (v / 255).toFixed(3)).join(' '); }
+  text(x, y, s, o) {
+    o = o || {}; const size = o.size || 10, bold = !!o.bold;
+    if (o.maxW) s = this.fit(s, o.maxW, size, bold);
+    const w = this.width(s, size, bold);
+    if (o.align === 'right') x -= w; else if (o.align === 'center') x -= w / 2;
+    this.ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${SimplePdf.rgb(o.color)} rg ${x.toFixed(2)} ${(this.H - y).toFixed(2)} Td (${pdfStr(s)}) Tj ET`);
+    if (o.strike) this.line(x, y - size * 0.3, x + w, y - size * 0.3, { width: 0.6, color: o.color });
+    return w;
+  }
+  line(x1, y1, x2, y2, o) { o = o || {}; this.ops.push(`q ${SimplePdf.rgb(o.color)} RG ${o.width || 0.5} w ${x1.toFixed(2)} ${(this.H - y1).toFixed(2)} m ${x2.toFixed(2)} ${(this.H - y2).toFixed(2)} l S Q`); }
+  rect(x, y, w, h, fill, stroke) {
+    this.ops.push(`q ${fill ? SimplePdf.rgb(fill) + ' rg ' : ''}${stroke ? SimplePdf.rgb(stroke) + ' RG 0.6 w ' : ''}${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${fill && stroke ? 'B' : fill ? 'f' : 'S'} Q`);
+  }
+  link(x, y, w, h, url) { (this.links || (this.links = new Map())); const k = this.ops; if (!this.links.has(k)) this.links.set(k, []); this.links.get(k).push({ x, y, w, h, url }); }
+  addJpeg(bin, w, h) { this.images.push({ bin, w, h }); return this.images.length - 1; }
+  image(i, x, y, w, h) { this.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} cm /Im${i} Do Q`); }
+  output() {
+    const objs = [];
+    const add = s => { objs.push(s); return objs.length; };
+    add(''); add(''); // 1 catalog, 2 pages (filled below)
+    const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const imgIds = this.images.map(im => add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bin.length} >>\nstream\n${im.bin}\nendstream`));
+    const xo = imgIds.length ? `/XObject << ${imgIds.map((id, i) => `/Im${i} ${id} 0 R`).join(' ')} >>` : '';
+    const kids = this.pages.map(ops => {
+      const body = ops.join('\n');
+      const cid = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+      const ls = (this.links && this.links.get(ops)) || [];
+      const annots = ls.map(l => add(`<< /Type /Annot /Subtype /Link /Rect [${l.x.toFixed(2)} ${(this.H - l.y - l.h).toFixed(2)} ${(l.x + l.w).toFixed(2)} ${(this.H - l.y).toFixed(2)}] /Border [0 0 0] /A << /S /URI /URI (${pdfStr(l.url)}) >> >>`));
+      return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> ${xo} >> /Contents ${cid} 0 R${annots.length ? ` /Annots [${annots.map(a => a + ' 0 R').join(' ')}]` : ''} >>`);
+    });
+    objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+    let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';
+    const offs = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    const bytes = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
+    return bytes;
+  }
+}
+// Logo (any image the browser can show) -> JPEG on white, for the PDF
+function logoToJpeg(src) {
+  return new Promise(resolve => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 800 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || 200) * scale)), h = Math.max(1, Math.round((img.naturalHeight || 80) * scale));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+        resolve({ bin: atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), w, h });
+      } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function accountSummaryPdf(d) {
+  const pdf = new SimplePdf(), M = 48, R = pdf.W - M, BOTTOM = pdf.H - 54;
+  const BLACK = [0, 0, 0], GRAY = [85, 85, 85], LIGHT = [204, 204, 204], SHADE = [240, 240, 240];
+  const z = d.biz, c = d.customer;
+  let y = M;
+  // Header: logo + business name on the left, address/phone/email on the right
+  const logo = await logoToJpeg(z.logo);
+  let left = y;
+  if (logo) {
+    const h = Math.min(56, logo.h * 170 / logo.w), w = logo.w * h / logo.h;
+    pdf.image(pdf.addJpeg(logo.bin, logo.w, logo.h), M, y, w, h);
+    left = y + h + 6;
+  }
+  pdf.wrap(z.name, 300, 17, true).forEach(l => { left += 17; pdf.text(M, left, l, { size: 17, bold: true }); left += 3; });
+  let right = y + 10;
+  [z.street, z.cityLine, z.phone, z.email].filter(Boolean).forEach(l => { pdf.text(R, right, l, { size: 9.5, align: 'right', maxW: 220 }); right += 13; });
+  y = Math.max(left, right) + 8;
+  pdf.line(M, y, R, y, { width: 1.5 });
+  y += 22;
+  pdf.text(M, y, 'Account Summary', { size: 15, bold: true });
+  pdf.text(R, y, `Prepared ${d.prepared}`, { size: 9, align: 'right', color: GRAY });
+  y += 12;
+  const section = t => { y += 16; pdf.text(M, y, t.toUpperCase(), { size: 8.5, bold: true, color: GRAY }); y += 5; pdf.line(M, y, R, y, { width: 0.5, color: LIGHT }); y += 13; };
+  // Customer details, two columns
+  section('Customer');
+  const pairs = [['Name', c.name], ['Account number', c.account], ['Phone', c.phone], ['Email', c.email], ['Address', c.address], ['Customer since', c.since], ['Emergency contact', [c.ecName, c.ecPhone].filter(Boolean).join(' · ')], ['Status', c.status]].filter(p => p[1]);
+  const colW = (R - M - 20) / 2;
+  for (let i = 0; i < pairs.length; i += 2) {
+    let lines = 1;
+    [pairs[i], pairs[i + 1]].forEach((p, k) => {
+      if (!p) return;
+      const x = M + k * (colW + 20);
+      pdf.text(x, y, p[0], { size: 9, bold: true, color: GRAY });
+      const vl = pdf.wrap(p[1], colW - 92, 9.5);
+      vl.slice(0, 2).forEach((l, j) => pdf.text(x + 92, y + j * 12, l, { size: 9.5 }));
+      lines = Math.max(lines, Math.min(2, vl.length));
+    });
+    y += 12 * lines + 3;
+  }
+  // Monthly billing boxes
+  section('Monthly billing');
+  const nAct = d.units.filter(u => u.active).length;
+  const stats = [['Monthly rent', money(d.monthlyCents), nAct > 1 ? `for ${nAct} units` : ''], ['Rent due date', d.dueDays.length ? d.dueDays.map(ordinalDay).join(' & ') : '—', d.dueDays.length ? 'of each month' : ''], ['Next payment due', d.nextDue ? fmtDate(d.nextDue) : '—', d.nextDue ? money(d.monthlyCents) : ''], ['Deposit held', money(d.depositHeld)]];
+  const bw = (R - M) / 4, bh = 44;
+  y -= 6;
+  stats.forEach((s, i) => {
+    const x = M + i * bw;
+    pdf.rect(x, y, bw, bh, SHADE, [153, 153, 153]);
+    pdf.text(x + 8, y + 13, s[0].toUpperCase(), { size: 7.5, color: GRAY, maxW: bw - 16 });
+    pdf.text(x + 8, y + 30, s[1], { size: 13, bold: true, maxW: bw - 16 });
+    if (s[2]) pdf.text(x + 8, y + 40, s[2], { size: 7.5, color: GRAY, maxW: bw - 16 });
+  });
+  y += bh + 4;
+  const terms = [d.dueText ? `Rent of ${money(d.monthlyCents)} is due on ${d.dueText}.` : '', d.graceText].filter(Boolean).join(' ');
+  if (terms) { y += 10; pdf.wrap(terms, R - M, 9.5).forEach(l => { pdf.text(M, y, l, { size: 9.5 }); y += 13; }); y -= 9; }
+  if (d.payMethods.length) {
+    section('Payment options');
+    const online = d.payMethods.find(x => x.id === 'online' && x.detail);
+    if (online) {
+      y -= 6; pdf.rect(M, y, R - M, 20, SHADE, [153, 153, 153]);
+      const lw = pdf.text(M + 8, y + 13.5, 'Pay online:', { size: 10, bold: true });
+      const shown = pdf.fit(online.detail, R - M - lw - 24, 10);
+      const tw = pdf.text(M + 14 + lw, y + 13.5, shown, { size: 10 });
+      pdf.link(M + 14 + lw, y + 3, tw, 14, online.detail);
+      y += 34;
+    }
+    const rest = d.payMethods.filter(x => x.id !== 'online'), pcw = (R - M - 36) / 3;
+    for (let i = 0; i < rest.length; i += 3) {
+      if (y + 24 > BOTTOM) { pdf.addPage(); y = M + 10; }
+      let rows = 1;
+      rest.slice(i, i + 3).forEach((x, k) => {
+        const px = M + k * (pcw + 18);
+        pdf.text(px, y, x.name, { size: 9.5, bold: true, maxW: pcw });
+        if (x.detail) { const dl = pdf.wrap(x.detail, pcw, 8.5).slice(0, 2); dl.forEach((l, j) => pdf.text(px, y + 11 + j * 10, l, { size: 8.5, color: GRAY })); rows = Math.max(rows, 1 + dl.length); }
+      });
+      y += 11 + (rows - 1) * 10 + 8;
+    }
+    y -= 4;
+  }
+  // Tables
+  const table = (cols, rows) => {
+    const head = () => {
+      pdf.rect(M, y - 10, R - M, 15, [232, 232, 232]);
+      cols.forEach(col => pdf.text(col.align === 'right' ? col.x + col.w : col.x, y, col.t.toUpperCase(), { size: 7.5, bold: true, align: col.align, maxW: col.w }));
+      y += 16;
+    };
+    head();
+    rows.forEach(r => {
+      if (y + 14 > BOTTOM) { pdf.addPage(); y = M + 10; head(); }
+      cols.forEach((col, i) => { if (r[i]) pdf.text(col.align === 'right' ? col.x + col.w : col.x, y, r[i], { size: 9, bold: !!col.bold, align: col.align, maxW: col.w }); });
+      y += 4; pdf.line(M, y, R, y, { width: 0.4, color: LIGHT }); y += 10;
+    });
+  };
+  section('Units');
+  if (d.units.length) {
+    const uc = [{ t: 'Unit', x: M, w: 50, bold: true }, { t: 'Size', x: M + 54, w: 70 }, { t: 'Monthly rent', x: M + 128, w: 72, align: 'right' }, { t: 'Moved in', x: M + 216, w: 80 }, { t: 'Rent due', x: M + 300, w: R - M - 300 }];
+    table(uc, d.units.map(u => [u.unit, u.size || '—', money(u.rateCents), u.moveIn ? fmtDate(u.moveIn) : '—', u.active ? (u.dueDay ? `${ordinalDay(u.dueDay)} of each month` : '—') : `Moved out${u.moveOut ? ' ' + fmtDate(u.moveOut) : ''}`]));
+  } else { pdf.text(M, y, 'No units rented yet.', { size: 9, color: GRAY }); y += 12; }
+  // Closing line
+  const contact = [z.phone ? `call ${z.phone}` : '', z.email ? `email ${z.email}` : ''].filter(Boolean).join(' or ');
+  if (y + 40 > BOTTOM) { pdf.addPage(); y = M; }
+  y += 18;
+  pdf.text(pdf.W / 2, y, `Questions about your account? ${contact ? contact.charAt(0).toUpperCase() + contact.slice(1) + '.' : 'Contact our office.'}`, { size: 9.5, align: 'center', maxW: R - M });
+  pdf.text(pdf.W / 2, y + 13, `Thank you for storing with ${z.name}.`, { size: 9.5, align: 'center', maxW: R - M });
+  // Footer on every page
+  const total = pdf.pages.length;
+  pdf.pages.forEach((ops, i) => {
+    pdf.ops = ops;
+    pdf.line(M, pdf.H - 36, R, pdf.H - 36, { width: 0.4, color: LIGHT });
+    pdf.text(M, pdf.H - 24, `${z.name} · Account Summary for ${c.name}${c.account ? ` · Account ${c.account}` : ''}`, { size: 7.5, color: GRAY, maxW: 400 });
+    pdf.text(R, pdf.H - 24, `Page ${i + 1} of ${total}`, { size: 7.5, color: GRAY, align: 'right' });
+  });
+  return pdf.output();
+}
 
 // =================== UNITS ========================
 let unitFilter = 'all';
@@ -5474,6 +5898,7 @@ async function syncBrandingFromDB() {
   all.forEach(x => m[x.key] = x.value);
   applyBranding({ name: m.biz_name || '', logo: m.biz_logo || '' });
   window._facility = { name: m.biz_name || '', phone: m.biz_phone || '', address: m.biz_addr || '', addressParts: m.biz_addr_parts || null, email: m.biz_email || '' };
+  window._payMethods = m.payment_methods || null;
 }
 
 function renderLogoPreview() {
@@ -5533,6 +5958,7 @@ async function loadSettings() {
   if (settings.due_day) document.getElementById('set-due-day').value = settings.due_day;
   if (settings.late_fee) document.getElementById('set-late-fee').value = moneyField(settings.late_fee);
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
+  renderPaymentMethodsSettings(settings.payment_methods);
   document.getElementById('set-auto-late-fees').checked = settings.auto_late_fees !== 'off';
   document.getElementById('set-tax-on').checked = settings.tax_on === 'on';
   document.getElementById('set-tax-rate').value = settings.tax_rate ? fmtRate(parseTaxRate(settings.tax_rate) || 0) : '';
@@ -5681,6 +6107,66 @@ async function saveSettings() {
   window._facility = { name: data.biz_name, phone: data.biz_phone, address: data.biz_addr, addressParts: data.biz_addr_parts, email: data.biz_email };
   toast('Settings saved successfully.');
   try { if (data.auto_late_fees !== 'off') await postLateFees(); await refreshFinance(); await syncUnitStatuses(); } catch(e) {}
+}
+
+
+// ---------- Payment options (settings key: payment_methods) ----------
+// Saved as [{ id, on, detail }]. Each checked one can carry where or how to pay (cashtag, email, URL...).
+// Shown on the customer's Print & Share summary.
+const PAYMENT_METHODS = [
+  { id: 'online',    name: 'Pay online',            label: 'Payment website (URL)',             ph: 'https://pay.yourbusiness.com' },
+  { id: 'cash',      name: 'Cash',                  label: 'Where to pay (optional)',           ph: 'At the office', def: true },
+  { id: 'credit',    name: 'Credit card',           label: 'Cards taken (optional)',            ph: 'Visa, Mastercard, Discover, Amex', def: true },
+  { id: 'debit',     name: 'Debit card',            label: 'Note (optional)',                   ph: 'In the office or by phone', def: true },
+  { id: 'check',     name: 'Check',                 label: 'Make checks payable to (optional)', ph: 'Your Business LLC' },
+  { id: 'money_order', name: 'Money order',         label: 'Make payable to (optional)',        ph: 'Your Business LLC' },
+  { id: 'paypal',    name: 'PayPal',                label: 'PayPal email or username',          ph: 'payments@yourbusiness.com' },
+  { id: 'venmo',     name: 'Venmo',                 label: 'Venmo username',                    ph: '@YourBusiness' },
+  { id: 'cashapp',   name: 'Cash App',              label: 'Cash App $Cashtag',                 ph: '$YourBusiness' },
+  { id: 'zelle',     name: 'Zelle',                 label: 'Zelle email or phone number',       ph: 'payments@yourbusiness.com' },
+  { id: 'applepay',  name: 'Apple Pay',             label: 'Note (optional)',                   ph: 'Tap to pay in the office' },
+  { id: 'googlepay', name: 'Google Pay',            label: 'Note (optional)',                   ph: 'Tap to pay in the office' },
+  { id: 'ach',       name: 'Bank transfer (ACH)',   label: 'How to pay (optional)',             ph: 'Call the office for bank details' },
+  { id: 'autopay',   name: 'Automatic monthly payments', label: 'How to sign up (optional)',    ph: 'Ask the office to set up autopay' }
+];
+function paymentMethodsList(saved) {
+  const m = {}; (Array.isArray(saved) ? saved : []).forEach(x => { if (x && x.id) m[x.id] = x; });
+  return PAYMENT_METHODS.map(pm => ({ ...pm, on: m[pm.id] ? !!m[pm.id].on : (!Array.isArray(saved) && !!pm.def), detail: m[pm.id]?.detail || '' }));
+}
+// The checked ones, for the summary
+function acceptedPaymentMethods() { return paymentMethodsList(window._payMethods).filter(x => x.on); }
+function renderPaymentMethodsSettings(saved) {
+  const el = document.getElementById('pm-list'); if (!el) return;
+  el.innerHTML = paymentMethodsList(saved).map(pm => `
+    <div class="pm-item${pm.on ? ' on' : ''}" data-pm="${pm.id}">
+      <label class="login-remember"><input type="checkbox" id="pm-on-${pm.id}" ${pm.on ? 'checked' : ''} onchange="this.closest('.pm-item').classList.toggle('on', this.checked); if (this.checked) document.getElementById('pm-detail-${pm.id}').focus();"> ${escHtml(pm.name)}</label>
+      <div class="pm-detail"><label for="pm-detail-${pm.id}">${escHtml(pm.label)}</label>
+        <input type="${pm.id === 'online' ? 'url' : 'text'}" class="form-control" id="pm-detail-${pm.id}" autocomplete="off" maxlength="200" placeholder="${escAttr(pm.ph)}" value="${escAttr(pm.detail)}"></div>
+    </div>`).join('');
+}
+function normalizePayUrl(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  try { const u = new URL(v); return /\./.test(u.hostname) ? u.href : null; } catch (e) { return null; }
+}
+async function savePaymentMethods() {
+  const list = [];
+  for (const pm of PAYMENT_METHODS) {
+    const on = !!document.getElementById(`pm-on-${pm.id}`)?.checked;
+    let detail = (document.getElementById(`pm-detail-${pm.id}`)?.value || '').trim();
+    if (pm.id === 'online' && on) {
+      const url = normalizePayUrl(detail);
+      if (!url) { toast(detail ? 'Enter a full web address for Pay online, like https://pay.yourbusiness.com' : 'Add the web address for Pay online.', 'error'); document.getElementById('pm-detail-online')?.focus(); return; }
+      detail = url; document.getElementById('pm-detail-online').value = url;
+    }
+    if (pm.id === 'cashapp' && detail && !detail.startsWith('$')) detail = '$' + detail;
+    if (pm.id === 'venmo' && detail && !detail.startsWith('@') && !/\s|@.*\./.test(detail)) detail = '@' + detail;
+    list.push({ id: pm.id, on, detail });
+  }
+  await txPut('settings', { key: 'payment_methods', value: list });
+  window._payMethods = list;
+  renderPaymentMethodsSettings(list);
+  toast(`Payment options saved (${list.filter(x => x.on).length} selected).`);
 }
 
 // ---------- Unit sizes & pricing (settings key: unit_sizes) ----------
