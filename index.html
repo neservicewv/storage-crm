@@ -4854,34 +4854,29 @@ function setProfileActivityFilter(cat) { profileActivityFilter = cat; renderProf
 // =================== PRINT & SHARE (account summary) ========================
 // One summary of the customer's account, with the business logo, name, address, phone and email.
 // The same data feeds the on-screen preview, the printout, the email text and the PDF.
+function ordinalDay(n) { n = parseInt(n, 10); if (!n) return ''; const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+// Summary for a customer, written for someone who has just signed up: what they pay each month,
+// when it is due, the grace period and late fee from Settings, and the deposit held.
 function accountSummaryData() {
   const c = profileCustomer;
   const f = receiptFacility(), b = loadCachedBranding() || {};
   const fa = addrParts(window._facility?.addressParts || window._facility?.address || f.address || '');
   const cityLine = [fa.city, [fa.state, fa.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  const fc = finCustomer(c.customer_id);
-  const byTxn = FIN ? FIN.byTxn : {};
-  let run = 0;
-  const history = fc.entries.slice().sort(sortChrono).map(e => {
-    run += e.delta_cents;
-    const label = entryLabel(e, byTxn);
-    const dep = e.type !== 'reversal' && !e.delta_cents ? depositCents(e, byTxn) : 0;
-    return {
-      date: e.date, label,
-      detail: [e.description && e.description !== label ? e.description : '', e.receipt_no ? `Receipt ${e.receipt_no}` : '', e.method ? capitalize(e.method) : ''].filter(Boolean).join(' · '),
-      unit: e.unit_number != null ? '#' + e.unit_number : '',
-      charge: e.delta_cents > 0 ? e.delta_cents : 0,
-      credit: e.delta_cents < 0 ? -e.delta_cents : 0,
-      deposit: dep, balance: run, reversed: isReversed(e)
-    };
-  });
   const units = profileRentals.slice()
     .sort((a, b2) => (a.status === 'active' ? 0 : 1) - (b2.status === 'active' ? 0 : 1) || String(b2.move_in_date || '').localeCompare(String(a.move_in_date || '')))
     .map(r => {
-      const u = allUnits.find(x => x.unit_id === r.unit_id), fr = finRental(r.rental_id);
-      return { unit: u ? '#' + u.unit_number : '?', size: u?.unit_size || '', rateCents: toCents(r.monthly_rate || 0), moveIn: r.move_in_date || '', moveOut: r.move_out_date || '', active: r.status === 'active', nextDue: r.status === 'active' ? (r.next_due_date || '') : '', depositHeld: fr.depositHeld, pastDue: fr.pastDue };
+      const u = allUnits.find(x => x.unit_id === r.unit_id);
+      const day = r.bill_day || parseInt(String(r.next_due_date || r.first_due_date || '').slice(8), 10) || 0;
+      return { unit: u ? '#' + u.unit_number : '?', size: u?.unit_size || '', rateCents: toCents(r.monthly_rate || 0), moveIn: r.move_in_date || '', moveOut: r.move_out_date || '', active: r.status === 'active', dueDay: day, nextDue: r.status === 'active' ? (r.next_due_date || '') : '', depositHeld: finRental(r.rental_id).depositHeld };
     });
   const active = units.filter(u => u.active);
+  const days = [...new Set(active.map(u => u.dueDay).filter(Boolean))].sort((a, b2) => a - b2);
+  const bs = typeof BILLING !== 'undefined' ? BILLING : { lateFeeCents: 0, grace: 0 };
+  const grace = bs.grace || 0, fee = bs.lateFeeCents || 0;
+  const dueText = days.length ? `the ${days.map(ordinalDay).join(' and ')} of each month` : '';
+  const graceText = !active.length ? '' : grace > 0
+    ? `There is a ${grace}-day grace period after each due date.${fee ? ` Rent not paid within the grace period gets a ${money(fee)} late fee.` : ''}`
+    : fee ? `Rent not paid by the due date gets a ${money(fee)} late fee.` : '';
   return {
     biz: { name: f.name, logo: b.logo || '', street: fa.street, cityLine, address: f.address, phone: f.phone ? formatPhone(f.phone) : '', email: f.email || '' },
     customer: {
@@ -4890,11 +4885,11 @@ function accountSummaryData() {
       since: c.created_at ? fmtDate(String(c.created_at).slice(0, 10)) : '', status: capitalize(c.status || 'active'),
       ecName: c.ec_name || '', ecPhone: c.ec_phone ? formatPhone(c.ec_phone) : ''
     },
-    balance: fc.balance, pastDue: fc.pastDue, depositOwed: fc.depositOwed,
     depositHeld: units.reduce((s, u) => s + u.depositHeld, 0),
     monthlyCents: active.reduce((s, u) => s + u.rateCents, 0),
     nextDue: active.map(u => u.nextDue).filter(Boolean).sort()[0] || '',
-    units, history,
+    dueText, dueDays: days, grace, lateFeeCents: fee, graceText,
+    units,
     prepared: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
   };
 }
@@ -4910,13 +4905,12 @@ const ACCOUNT_SUMMARY_CSS = `.acs{font-family:system-ui,-apple-system,Segoe UI,R
 .acs-stat{padding:8px 10px;border-right:1px solid #ccc;background:#f3f3f3}.acs-stat:last-child{border-right:none}.acs-stat small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#444}.acs-stat strong{font-size:16px}
 .acs table{width:100%;border-collapse:collapse;font-size:12px}.acs th,.acs td{border-bottom:1px solid #ccc;padding:5px 6px;text-align:left;vertical-align:top}.acs th{background:#eee;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
 .acs .num{text-align:right;white-space:nowrap}.acs .acs-rev td{color:#777;text-decoration:line-through}.acs .acs-sub{font-size:11px;color:#555}
-.acs-foot{margin-top:18px;padding-top:10px;border-top:1px solid #999;font-size:12px;text-align:center;color:#333}
+.acs-terms{margin-top:10px;font-size:12.5px;line-height:1.5}.acs-foot{margin-top:18px;padding-top:10px;border-top:1px solid #999;font-size:12px;text-align:center;color:#333}
 @media (max-width:640px){.acs-head{flex-direction:column}.acs-contact{text-align:left;max-width:none}.acs-info{grid-template-columns:1fr}.acs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.acs-stat:nth-child(2){border-right:none}.acs-stat:nth-child(-n+2){border-bottom:1px solid #ccc}.acs-info b{flex-basis:110px}}`;
 
 function accountSummaryHtml(d) {
   const E = escHtml, c = d.customer, z = d.biz;
   const info = (k, v) => v ? `<div><b>${k}</b><span>${E(v)}</span></div>` : '';
-  const balLabel = d.balance < 0 ? 'Credit on account' : 'Balance due';
   return `<div class="acs">
     <header class="acs-head">
       <div>${z.logo ? `<img class="acs-logo" src="${E(z.logo)}" alt="">` : ''}<div class="acs-biz">${E(z.name)}</div></div>
@@ -4928,21 +4922,18 @@ function accountSummaryHtml(d) {
       ${info('Name', c.name)}${info('Account number', c.account)}${info('Phone', c.phone)}${info('Email', c.email)}
       ${info('Address', c.address)}${info('Customer since', c.since)}${info('Emergency contact', [c.ecName, c.ecPhone].filter(Boolean).join(' · '))}${info('Status', c.status)}
     </div>
-    <div class="acs-sec">Balance</div>
+    <div class="acs-sec">Monthly billing</div>
     <div class="acs-stats">
-      <div class="acs-stat"><small>${balLabel}</small><strong>${money(Math.abs(d.balance))}</strong></div>
-      <div class="acs-stat"><small>Past due</small><strong>${money(d.pastDue)}</strong></div>
+      <div class="acs-stat"><small>Monthly rent</small><strong>${money(d.monthlyCents)}</strong>${d.units.filter(u => u.active).length > 1 ? `<div class="acs-sub">for ${d.units.filter(u => u.active).length} units</div>` : ''}</div>
+      <div class="acs-stat"><small>Rent due date</small><strong>${d.dueDays.length ? E(d.dueDays.map(ordinalDay).join(' & ')) : '—'}</strong>${d.dueDays.length ? '<div class="acs-sub">of each month</div>' : ''}</div>
+      <div class="acs-stat"><small>Next payment due</small><strong>${d.nextDue ? E(fmtDate(d.nextDue)) : '—'}</strong>${d.nextDue ? `<div class="acs-sub">${money(d.monthlyCents)}</div>` : ''}</div>
       <div class="acs-stat"><small>Deposit held</small><strong>${money(d.depositHeld)}</strong></div>
-      <div class="acs-stat"><small>Next payment due</small><strong>${d.nextDue ? E(fmtDate(d.nextDue)) : '—'}</strong>${d.monthlyCents ? `<div class="acs-sub">${money(d.monthlyCents)} a month</div>` : ''}</div>
     </div>
+    ${d.dueText || d.graceText ? `<div class="acs-terms">${d.dueText ? `Rent of <b>${money(d.monthlyCents)}</b> is due on <b>${E(d.dueText)}</b>. ` : ''}${E(d.graceText)}</div>` : ''}
     <div class="acs-sec">Units</div>
-    ${d.units.length ? `<table><thead><tr><th>Unit</th><th>Size</th><th class="num">Monthly rent</th><th>Moved in</th><th>Status</th></tr></thead><tbody>
-      ${d.units.map(u => `<tr><td>${E(u.unit)}</td><td>${E(u.size || '—')}</td><td class="num">${money(u.rateCents)}</td><td>${u.moveIn ? E(fmtDate(u.moveIn)) : '—'}</td><td>${u.active ? (u.pastDue > 0 ? 'Current · past due' : 'Current') + (u.nextDue ? ` · next due ${E(fmtDate(u.nextDue))}` : '') : `Moved out${u.moveOut ? ' ' + E(fmtDate(u.moveOut)) : ''}`}</td></tr>`).join('')}
+    ${d.units.length ? `<table><thead><tr><th>Unit</th><th>Size</th><th class="num">Monthly rent</th><th>Moved in</th><th>Rent due</th></tr></thead><tbody>
+      ${d.units.map(u => `<tr><td>${E(u.unit)}</td><td>${E(u.size || '—')}</td><td class="num">${money(u.rateCents)}</td><td>${u.moveIn ? E(fmtDate(u.moveIn)) : '—'}</td><td>${u.active ? (u.dueDay ? `${E(ordinalDay(u.dueDay))} of each month` : '—') : `Moved out${u.moveOut ? ' ' + E(fmtDate(u.moveOut)) : ''}`}</td></tr>`).join('')}
     </tbody></table>` : '<div class="acs-sub">No units rented yet.</div>'}
-    <div class="acs-sec">Account history</div>
-    ${d.history.length ? `<table><thead><tr><th>Date</th><th>Description</th><th>Unit</th><th class="num">Charges</th><th class="num">Payments &amp; credits</th><th class="num">Balance</th></tr></thead><tbody>
-      ${d.history.slice().reverse().map(h => `<tr${h.reversed ? ' class="acs-rev"' : ''}><td style="white-space:nowrap;">${E(fmtDate(h.date))}</td><td>${E(h.label)}${h.reversed ? ' (reversed)' : ''}${h.detail ? `<div class="acs-sub">${E(h.detail)}</div>` : ''}</td><td>${E(h.unit)}</td><td class="num">${h.charge ? money(h.charge) : ''}</td><td class="num">${h.credit ? money(h.credit) : h.deposit ? `${money(h.deposit)} deposit` : ''}</td><td class="num">${money(h.balance)}</td></tr>`).join('')}
-    </tbody></table>` : '<div class="acs-sub">No charges or payments yet.</div>'}
     <div class="acs-foot">Questions about your account? ${z.phone ? `Call ${E(z.phone)}` : ''}${z.phone && z.email ? ' or email ' : ''}${z.email ? E(z.email) : ''}${!z.phone && !z.email ? 'Contact our office.' : '.'}<br>Thank you for storing with ${E(z.name)}.</div>
   </div>`;
 }
@@ -4955,30 +4946,19 @@ function accountSummaryText(d) {
   if (c.phone) L.push(`Phone: ${c.phone}`);
   if (c.email) L.push(`Email: ${c.email}`);
   if (c.address) L.push(`Address: ${c.address}`);
-  L.push('', 'BALANCE', `${d.balance < 0 ? 'Credit on account' : 'Balance due'}: ${money(Math.abs(d.balance))}`);
-  if (d.pastDue > 0) L.push(`Past due: ${money(d.pastDue)}`);
+  L.push('', 'MONTHLY BILLING', `Monthly rent: ${money(d.monthlyCents)}`);
+  if (d.dueText) L.push(`Rent due date: ${d.dueText.replace(/^the /, '')}`);
+  if (d.nextDue) L.push(`Next payment due: ${fmtDate(d.nextDue)}`);
+  if (d.grace > 0) L.push(`Grace period: ${d.grace} days`);
+  if (d.lateFeeCents) L.push(`Late fee: ${money(d.lateFeeCents)}`);
   L.push(`Security deposit held: ${money(d.depositHeld)}`);
-  if (d.nextDue) L.push(`Next payment due: ${fmtDate(d.nextDue)}${d.monthlyCents ? ` (${money(d.monthlyCents)} a month)` : ''}`);
   if (d.units.length) {
     L.push('', 'UNITS');
-    d.units.forEach(u => L.push(`Unit ${u.unit}${u.size ? ` (${u.size})` : ''}: ${money(u.rateCents)} a month, ${u.active ? `moved in ${fmtDate(u.moveIn)}` : `moved out ${u.moveOut ? fmtDate(u.moveOut) : ''}`.trim()}`));
+    d.units.forEach(u => L.push(`Unit ${u.unit}${u.size ? ` (${u.size})` : ''}: ${money(u.rateCents)} a month, ${u.active ? `moved in ${fmtDate(u.moveIn)}${u.dueDay ? `, rent due the ${ordinalDay(u.dueDay)}` : ''}` : `moved out ${u.moveOut ? fmtDate(u.moveOut) : ''}`.trim()}`));
   }
-  const head = L.slice();
-  const tail = ['', `Questions? ${z.phone ? `Call us at ${z.phone} or reply to this email.` : 'Just reply to this email.'}`, '', 'Thank you,', z.name];
-  if (z.street) tail.push(z.street);
-  if (z.cityLine) tail.push(z.cityLine);
-  if (z.phone) tail.push(z.phone);
-  if (z.email) tail.push(z.email);
-  // Recent history: as many recent lines as fit, so the email link stays short enough for every email app
-  const hist = d.history.slice().reverse().map(h => `${fmtDate(h.date)}  ${h.label}${h.unit ? ` (Unit ${h.unit})` : ''}  ${h.charge ? '+' + money(h.charge) : h.credit ? '-' + money(h.credit) : h.deposit ? money(h.deposit) + ' deposit' : ''}${h.reversed ? ' (reversed)' : ''}  Balance ${money(h.balance)}`);
-  let n = Math.min(10, hist.length), text;
-  for (;;) {
-    const mid = n ? ['', `RECENT ACTIVITY (last ${n})`, ...hist.slice(0, n)] : [];
-    text = [...head, ...mid, ...tail].join('\r\n');
-    if (n === 0 || encodeURIComponent(text).length < 1700) break;
-    n--;
-  }
-  return text;
+  L.push('', `Questions? ${z.phone ? `Call us at ${z.phone} or reply to this email.` : 'Just reply to this email.'}`, '', 'Thank you,', z.name);
+  [z.street, z.cityLine, z.phone, z.email].filter(Boolean).forEach(x => L.push(x));
+  return L.join('\r\n');
 }
 
 function renderProfileShare() {
@@ -5178,9 +5158,10 @@ async function accountSummaryPdf(d) {
     });
     y += 12 * lines + 3;
   }
-  // Balance boxes
-  section('Balance');
-  const stats = [[d.balance < 0 ? 'Credit on account' : 'Balance due', money(Math.abs(d.balance))], ['Past due', money(d.pastDue)], ['Deposit held', money(d.depositHeld)], ['Next payment due', d.nextDue ? fmtDate(d.nextDue) : '—', d.monthlyCents ? money(d.monthlyCents) + ' a month' : '']];
+  // Monthly billing boxes
+  section('Monthly billing');
+  const nAct = d.units.filter(u => u.active).length;
+  const stats = [['Monthly rent', money(d.monthlyCents), nAct > 1 ? `for ${nAct} units` : ''], ['Rent due date', d.dueDays.length ? d.dueDays.map(ordinalDay).join(' & ') : '—', d.dueDays.length ? 'of each month' : ''], ['Next payment due', d.nextDue ? fmtDate(d.nextDue) : '—', d.nextDue ? money(d.monthlyCents) : ''], ['Deposit held', money(d.depositHeld)]];
   const bw = (R - M) / 4, bh = 44;
   y -= 6;
   stats.forEach((s, i) => {
@@ -5191,8 +5172,10 @@ async function accountSummaryPdf(d) {
     if (s[2]) pdf.text(x + 8, y + 40, s[2], { size: 7.5, color: GRAY, maxW: bw - 16 });
   });
   y += bh + 4;
+  const terms = [d.dueText ? `Rent of ${money(d.monthlyCents)} is due on ${d.dueText}.` : '', d.graceText].filter(Boolean).join(' ');
+  if (terms) { y += 10; pdf.wrap(terms, R - M, 9.5).forEach(l => { pdf.text(M, y, l, { size: 9.5 }); y += 13; }); y -= 9; }
   // Tables
-  const table = (cols, rows, opts) => {
+  const table = (cols, rows) => {
     const head = () => {
       pdf.rect(M, y - 10, R - M, 15, [232, 232, 232]);
       cols.forEach(col => pdf.text(col.align === 'right' ? col.x + col.w : col.x, y, col.t.toUpperCase(), { size: 7.5, bold: true, align: col.align, maxW: col.w }));
@@ -5200,26 +5183,16 @@ async function accountSummaryPdf(d) {
     };
     head();
     rows.forEach(r => {
-      const h = r.sub ? 22 : 14;
-      if (y + h > BOTTOM) { pdf.addPage(); y = M + 10; if (opts && opts.cont) { pdf.text(M, y, opts.cont, { size: 9, bold: true, color: GRAY }); y += 16; } head(); }
-      cols.forEach((col, i) => { if (r.v[i]) pdf.text(col.align === 'right' ? col.x + col.w : col.x, y, r.v[i], { size: 9, bold: !!(col.bold), align: col.align, maxW: col.w, color: r.muted ? [119, 119, 119] : BLACK, strike: r.muted && col.strike }); });
-      if (r.sub) pdf.text(r.subX, y + 10, r.sub, { size: 7.5, color: GRAY, maxW: r.subW });
-      y += h - 10; pdf.line(M, y, R, y, { width: 0.4, color: LIGHT }); y += 10;
+      if (y + 14 > BOTTOM) { pdf.addPage(); y = M + 10; head(); }
+      cols.forEach((col, i) => { if (r[i]) pdf.text(col.align === 'right' ? col.x + col.w : col.x, y, r[i], { size: 9, bold: !!col.bold, align: col.align, maxW: col.w }); });
+      y += 4; pdf.line(M, y, R, y, { width: 0.4, color: LIGHT }); y += 10;
     });
   };
   section('Units');
   if (d.units.length) {
-    const uc = [{ t: 'Unit', x: M, w: 50, bold: true }, { t: 'Size', x: M + 54, w: 70 }, { t: 'Monthly rent', x: M + 128, w: 72, align: 'right' }, { t: 'Moved in', x: M + 216, w: 80 }, { t: 'Status', x: M + 300, w: R - M - 300 }];
-    table(uc, d.units.map(u => ({ v: [u.unit, u.size || '—', money(u.rateCents), u.moveIn ? fmtDate(u.moveIn) : '—', u.active ? (u.pastDue > 0 ? 'Current · past due' : 'Current') + (u.nextDue ? ` · next due ${fmtDate(u.nextDue)}` : '') : `Moved out${u.moveOut ? ' ' + fmtDate(u.moveOut) : ''}`] })));
+    const uc = [{ t: 'Unit', x: M, w: 50, bold: true }, { t: 'Size', x: M + 54, w: 70 }, { t: 'Monthly rent', x: M + 128, w: 72, align: 'right' }, { t: 'Moved in', x: M + 216, w: 80 }, { t: 'Rent due', x: M + 300, w: R - M - 300 }];
+    table(uc, d.units.map(u => [u.unit, u.size || '—', money(u.rateCents), u.moveIn ? fmtDate(u.moveIn) : '—', u.active ? (u.dueDay ? `${ordinalDay(u.dueDay)} of each month` : '—') : `Moved out${u.moveOut ? ' ' + fmtDate(u.moveOut) : ''}`]));
   } else { pdf.text(M, y, 'No units rented yet.', { size: 9, color: GRAY }); y += 12; }
-  section('Account history');
-  if (d.history.length) {
-    const hc = [{ t: 'Date', x: M, w: 66 }, { t: 'Description', x: M + 70, w: 196, strike: true }, { t: 'Unit', x: M + 270, w: 34 }, { t: 'Charges', x: M + 306, w: 62, align: 'right' }, { t: 'Payments', x: M + 372, w: 76, align: 'right' }, { t: 'Balance', x: M + 452, w: R - M - 452, align: 'right' }];
-    table(hc, d.history.slice().reverse().map(h => ({
-      v: [fmtDate(h.date), h.label + (h.reversed ? ' (reversed)' : ''), h.unit, h.charge ? money(h.charge) : '', h.credit ? money(h.credit) : h.deposit ? money(h.deposit) + ' dep.' : '', money(h.balance)],
-      sub: h.detail, subX: M + 70, subW: 196, muted: h.reversed
-    })), { cont: 'Account history (continued)' });
-  } else { pdf.text(M, y, 'No charges or payments yet.', { size: 9, color: GRAY }); y += 12; }
   // Closing line
   const contact = [z.phone ? `call ${z.phone}` : '', z.email ? `email ${z.email}` : ''].filter(Boolean).join(' or ');
   if (y + 40 > BOTTOM) { pdf.addPage(); y = M; }
