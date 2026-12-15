@@ -5455,6 +5455,7 @@ function removeLogo() {
 
 // =================== SETTINGS ========================
 async function loadSettings() {
+  initSettingsSections();
   renderUsersTable();
   const settings = {};
   const all = await txGetAll('settings');
@@ -5474,7 +5475,6 @@ async function loadSettings() {
   const pricingCard = document.getElementById('unit-pricing-card');
   if (pricingCard) pricingCard.style.display = (currentUser?.role === 'admin') ? '' : 'none';
   if (currentUser?.role === 'admin') await renderUnitSizes();
-  initSettingsSections();
 }
 
 // =================== SETTINGS SECTIONS (collapsible) ========
