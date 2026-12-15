@@ -569,6 +569,15 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .tab-btn:hover { color: var(--text-primary); }
 .tab-btn.active { color: var(--brand-ink); border-bottom-color: var(--brand); }
 .tab-pane { display: none; }
+/* Forms of payment (Settings) */
+.pm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; align-items: start; }
+.pm-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.pm-item.on { border-color: var(--brand); background: var(--brand-tint); }
+.pm-item .login-remember { font-size: 14px; font-weight: 600; color: var(--text-primary); min-height: 28px; }
+.pm-item .pm-detail { margin-top: 8px; display: none; }
+.pm-item.on .pm-detail { display: block; }
+.pm-item .pm-detail label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+@media (max-width: 760px) { .pm-grid { grid-template-columns: 1fr; } }
 /* Print & Share */
 .share-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .share-btn { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface, #fff); color: var(--text-primary); font-family: var(--font); text-align: left; cursor: pointer; transition: border-color var(--transition), background var(--transition); }
@@ -1642,6 +1651,13 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
                 <label class="login-remember" style="font-size:14px;"><input type="checkbox" id="set-auto-late-fees" checked> Charge late fees automatically after the grace period</label>
               </div>
               <button class="btn btn-primary" onclick="saveSettings()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
+            </div>
+          </div>
+          <div class="card" id="pay-methods-card" style="grid-column:1/-1;">
+            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Forms of Payment We Take</span><span class="muted" style="font-size:12px;">Check each one you take and add where customers send it. These print on the customer's Print &amp; Share summary.</span></div>
+            <div class="card-body">
+              <div class="pm-grid" id="pm-list"></div>
+              <button class="btn btn-primary" style="margin-top:14px;" onclick="savePaymentMethods()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Forms of Payment</button>
             </div>
           </div>
           <div class="card">
@@ -4889,6 +4905,7 @@ function accountSummaryData() {
     monthlyCents: active.reduce((s, u) => s + u.rateCents, 0),
     nextDue: active.map(u => u.nextDue).filter(Boolean).sort()[0] || '',
     dueText, dueDays: days, grace, lateFeeCents: fee, graceText,
+    payMethods: acceptedPaymentMethods().map(x => ({ id: x.id, name: x.name, detail: x.detail })),
     units,
     prepared: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
   };
@@ -4905,7 +4922,7 @@ const ACCOUNT_SUMMARY_CSS = `.acs{font-family:system-ui,-apple-system,Segoe UI,R
 .acs-stat{padding:8px 10px;border-right:1px solid #ccc;background:#f3f3f3}.acs-stat:last-child{border-right:none}.acs-stat small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#444}.acs-stat strong{font-size:16px}
 .acs table{width:100%;border-collapse:collapse;font-size:12px}.acs th,.acs td{border-bottom:1px solid #ccc;padding:5px 6px;text-align:left;vertical-align:top}.acs th{background:#eee;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
 .acs .num{text-align:right;white-space:nowrap}.acs .acs-rev td{color:#777;text-decoration:line-through}.acs .acs-sub{font-size:11px;color:#555}
-.acs-terms{margin-top:10px;font-size:12.5px;line-height:1.5}.acs-foot{margin-top:18px;padding-top:10px;border-top:1px solid #999;font-size:12px;text-align:center;color:#333}
+.acs-pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}.acs-pay div{min-width:0;overflow-wrap:anywhere}.acs-pay b{display:block}.acs-pay span{font-size:12px;color:#333}.acs-payonline{border:1px solid #999;border-radius:6px;padding:7px 10px;margin-bottom:8px;background:#f3f3f3;overflow-wrap:anywhere}.acs-payonline a{color:#000;font-weight:700}@media (max-width:640px){.acs-pay{grid-template-columns:repeat(2,minmax(0,1fr))}}.acs-terms{margin-top:10px;font-size:12.5px;line-height:1.5}.acs-foot{margin-top:18px;padding-top:10px;border-top:1px solid #999;font-size:12px;text-align:center;color:#333}
 @media (max-width:640px){.acs-head{flex-direction:column}.acs-contact{text-align:left;max-width:none}.acs-info{grid-template-columns:1fr}.acs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.acs-stat:nth-child(2){border-right:none}.acs-stat:nth-child(-n+2){border-bottom:1px solid #ccc}.acs-info b{flex-basis:110px}}`;
 
 function accountSummaryHtml(d) {
@@ -4930,6 +4947,9 @@ function accountSummaryHtml(d) {
       <div class="acs-stat"><small>Deposit held</small><strong>${money(d.depositHeld)}</strong></div>
     </div>
     ${d.dueText || d.graceText ? `<div class="acs-terms">${d.dueText ? `Rent of <b>${money(d.monthlyCents)}</b> is due on <b>${E(d.dueText)}</b>. ` : ''}${E(d.graceText)}</div>` : ''}
+    ${d.payMethods.length ? `<div class="acs-sec">Forms of payment we take</div>
+    ${d.payMethods.filter(x => x.id === 'online' && x.detail).map(x => `<div class="acs-payonline"><b>Pay online:</b> <a href="${E(x.detail)}" target="_blank" rel="noopener">${E(x.detail.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`).join('')}
+    <div class="acs-pay">${d.payMethods.filter(x => x.id !== 'online').map(x => `<div><b>${E(x.name)}</b>${x.detail ? `<span>${E(x.detail)}</span>` : ''}</div>`).join('')}</div>` : ''}
     <div class="acs-sec">Units</div>
     ${d.units.length ? `<table><thead><tr><th>Unit</th><th>Size</th><th class="num">Monthly rent</th><th>Moved in</th><th>Rent due</th></tr></thead><tbody>
       ${d.units.map(u => `<tr><td>${E(u.unit)}</td><td>${E(u.size || '—')}</td><td class="num">${money(u.rateCents)}</td><td>${u.moveIn ? E(fmtDate(u.moveIn)) : '—'}</td><td>${u.active ? (u.dueDay ? `${E(ordinalDay(u.dueDay))} of each month` : '—') : `Moved out${u.moveOut ? ' ' + E(fmtDate(u.moveOut)) : ''}`}</td></tr>`).join('')}
@@ -4952,6 +4972,10 @@ function accountSummaryText(d) {
   if (d.grace > 0) L.push(`Grace period: ${d.grace} days`);
   if (d.lateFeeCents) L.push(`Late fee: ${money(d.lateFeeCents)}`);
   L.push(`Security deposit held: ${money(d.depositHeld)}`);
+  if (d.payMethods.length) {
+    L.push('', 'FORMS OF PAYMENT WE TAKE');
+    d.payMethods.forEach(x => L.push(`${x.name}${x.detail ? ': ' + x.detail : ''}`));
+  }
   if (d.units.length) {
     L.push('', 'UNITS');
     d.units.forEach(u => L.push(`Unit ${u.unit}${u.size ? ` (${u.size})` : ''}: ${money(u.rateCents)} a month, ${u.active ? `moved in ${fmtDate(u.moveIn)}${u.dueDay ? `, rent due the ${ordinalDay(u.dueDay)}` : ''}` : `moved out ${u.moveOut ? fmtDate(u.moveOut) : ''}`.trim()}`));
@@ -5072,6 +5096,7 @@ class SimplePdf {
   rect(x, y, w, h, fill, stroke) {
     this.ops.push(`q ${fill ? SimplePdf.rgb(fill) + ' rg ' : ''}${stroke ? SimplePdf.rgb(stroke) + ' RG 0.6 w ' : ''}${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${fill && stroke ? 'B' : fill ? 'f' : 'S'} Q`);
   }
+  link(x, y, w, h, url) { (this.links || (this.links = new Map())); const k = this.ops; if (!this.links.has(k)) this.links.set(k, []); this.links.get(k).push({ x, y, w, h, url }); }
   addJpeg(bin, w, h) { this.images.push({ bin, w, h }); return this.images.length - 1; }
   image(i, x, y, w, h) { this.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} cm /Im${i} Do Q`); }
   output() {
@@ -5085,7 +5110,9 @@ class SimplePdf {
     const kids = this.pages.map(ops => {
       const body = ops.join('\n');
       const cid = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
-      return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> ${xo} >> /Contents ${cid} 0 R >>`);
+      const ls = (this.links && this.links.get(ops)) || [];
+      const annots = ls.map(l => add(`<< /Type /Annot /Subtype /Link /Rect [${l.x.toFixed(2)} ${(this.H - l.y - l.h).toFixed(2)} ${(l.x + l.w).toFixed(2)} ${(this.H - l.y).toFixed(2)}] /Border [0 0 0] /A << /S /URI /URI (${pdfStr(l.url)}) >> >>`));
+      return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> ${xo} >> /Contents ${cid} 0 R${annots.length ? ` /Annots [${annots.map(a => a + ' 0 R').join(' ')}]` : ''} >>`);
     });
     objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
     objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
@@ -5174,6 +5201,30 @@ async function accountSummaryPdf(d) {
   y += bh + 4;
   const terms = [d.dueText ? `Rent of ${money(d.monthlyCents)} is due on ${d.dueText}.` : '', d.graceText].filter(Boolean).join(' ');
   if (terms) { y += 10; pdf.wrap(terms, R - M, 9.5).forEach(l => { pdf.text(M, y, l, { size: 9.5 }); y += 13; }); y -= 9; }
+  if (d.payMethods.length) {
+    section('Forms of payment we take');
+    const online = d.payMethods.find(x => x.id === 'online' && x.detail);
+    if (online) {
+      y -= 6; pdf.rect(M, y, R - M, 20, SHADE, [153, 153, 153]);
+      const lw = pdf.text(M + 8, y + 13.5, 'Pay online:', { size: 10, bold: true });
+      const shown = pdf.fit(online.detail, R - M - lw - 24, 10);
+      const tw = pdf.text(M + 14 + lw, y + 13.5, shown, { size: 10 });
+      pdf.link(M + 14 + lw, y + 3, tw, 14, online.detail);
+      y += 34;
+    }
+    const rest = d.payMethods.filter(x => x.id !== 'online'), pcw = (R - M - 36) / 3;
+    for (let i = 0; i < rest.length; i += 3) {
+      if (y + 24 > BOTTOM) { pdf.addPage(); y = M + 10; }
+      let rows = 1;
+      rest.slice(i, i + 3).forEach((x, k) => {
+        const px = M + k * (pcw + 18);
+        pdf.text(px, y, x.name, { size: 9.5, bold: true, maxW: pcw });
+        if (x.detail) { const dl = pdf.wrap(x.detail, pcw, 8.5).slice(0, 2); dl.forEach((l, j) => pdf.text(px, y + 11 + j * 10, l, { size: 8.5, color: GRAY })); rows = Math.max(rows, 1 + dl.length); }
+      });
+      y += 11 + (rows - 1) * 10 + 8;
+    }
+    y -= 4;
+  }
   // Tables
   const table = (cols, rows) => {
     const head = () => {
@@ -5769,6 +5820,7 @@ async function syncBrandingFromDB() {
   all.forEach(x => m[x.key] = x.value);
   applyBranding({ name: m.biz_name || '', logo: m.biz_logo || '' });
   window._facility = { name: m.biz_name || '', phone: m.biz_phone || '', address: m.biz_addr || '', addressParts: m.biz_addr_parts || null, email: m.biz_email || '' };
+  window._payMethods = m.payment_methods || null;
 }
 
 function renderLogoPreview() {
@@ -5828,6 +5880,7 @@ async function loadSettings() {
   if (settings.due_day) document.getElementById('set-due-day').value = settings.due_day;
   if (settings.late_fee) document.getElementById('set-late-fee').value = moneyField(settings.late_fee);
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
+  renderPaymentMethodsSettings(settings.payment_methods);
   document.getElementById('set-auto-late-fees').checked = settings.auto_late_fees !== 'off';
   // Pricing settings (admin only)
   // Show pricing card only for admins
@@ -5951,6 +6004,66 @@ async function saveSettings() {
   window._facility = { name: data.biz_name, phone: data.biz_phone, address: data.biz_addr, addressParts: data.biz_addr_parts, email: data.biz_email };
   toast('Settings saved successfully.');
   if (data.auto_late_fees !== 'off') { try { await postLateFees(); await refreshFinance(); await syncUnitStatuses(); } catch(e) {} }
+}
+
+
+// ---------- Forms of payment we take (settings key: payment_methods) ----------
+// Saved as [{ id, on, detail }]. Each checked one can carry where or how to pay (cashtag, email, URL...).
+// Shown on the customer's Print & Share summary.
+const PAYMENT_METHODS = [
+  { id: 'online',    name: 'Pay online',            label: 'Payment website (URL)',             ph: 'https://pay.yourbusiness.com' },
+  { id: 'cash',      name: 'Cash',                  label: 'Where to pay (optional)',           ph: 'At the office', def: true },
+  { id: 'credit',    name: 'Credit card',           label: 'Cards taken (optional)',            ph: 'Visa, Mastercard, Discover, Amex', def: true },
+  { id: 'debit',     name: 'Debit card',            label: 'Note (optional)',                   ph: 'In the office or by phone', def: true },
+  { id: 'check',     name: 'Check',                 label: 'Make checks payable to (optional)', ph: 'Your Business LLC' },
+  { id: 'money_order', name: 'Money order',         label: 'Make payable to (optional)',        ph: 'Your Business LLC' },
+  { id: 'paypal',    name: 'PayPal',                label: 'PayPal email or username',          ph: 'payments@yourbusiness.com' },
+  { id: 'venmo',     name: 'Venmo',                 label: 'Venmo username',                    ph: '@YourBusiness' },
+  { id: 'cashapp',   name: 'Cash App',              label: 'Cash App $Cashtag',                 ph: '$YourBusiness' },
+  { id: 'zelle',     name: 'Zelle',                 label: 'Zelle email or phone number',       ph: 'payments@yourbusiness.com' },
+  { id: 'applepay',  name: 'Apple Pay',             label: 'Note (optional)',                   ph: 'Tap to pay in the office' },
+  { id: 'googlepay', name: 'Google Pay',            label: 'Note (optional)',                   ph: 'Tap to pay in the office' },
+  { id: 'ach',       name: 'Bank transfer (ACH)',   label: 'How to pay (optional)',             ph: 'Call the office for bank details' },
+  { id: 'autopay',   name: 'Automatic monthly payments', label: 'How to sign up (optional)',    ph: 'Ask the office to set up autopay' }
+];
+function paymentMethodsList(saved) {
+  const m = {}; (Array.isArray(saved) ? saved : []).forEach(x => { if (x && x.id) m[x.id] = x; });
+  return PAYMENT_METHODS.map(pm => ({ ...pm, on: m[pm.id] ? !!m[pm.id].on : (!Array.isArray(saved) && !!pm.def), detail: m[pm.id]?.detail || '' }));
+}
+// The checked ones, for the summary
+function acceptedPaymentMethods() { return paymentMethodsList(window._payMethods).filter(x => x.on); }
+function renderPaymentMethodsSettings(saved) {
+  const el = document.getElementById('pm-list'); if (!el) return;
+  el.innerHTML = paymentMethodsList(saved).map(pm => `
+    <div class="pm-item${pm.on ? ' on' : ''}" data-pm="${pm.id}">
+      <label class="login-remember"><input type="checkbox" id="pm-on-${pm.id}" ${pm.on ? 'checked' : ''} onchange="this.closest('.pm-item').classList.toggle('on', this.checked); if (this.checked) document.getElementById('pm-detail-${pm.id}').focus();"> ${escHtml(pm.name)}</label>
+      <div class="pm-detail"><label for="pm-detail-${pm.id}">${escHtml(pm.label)}</label>
+        <input type="${pm.id === 'online' ? 'url' : 'text'}" class="form-control" id="pm-detail-${pm.id}" autocomplete="off" maxlength="200" placeholder="${escAttr(pm.ph)}" value="${escAttr(pm.detail)}"></div>
+    </div>`).join('');
+}
+function normalizePayUrl(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  try { const u = new URL(v); return /\./.test(u.hostname) ? u.href : null; } catch (e) { return null; }
+}
+async function savePaymentMethods() {
+  const list = [];
+  for (const pm of PAYMENT_METHODS) {
+    const on = !!document.getElementById(`pm-on-${pm.id}`)?.checked;
+    let detail = (document.getElementById(`pm-detail-${pm.id}`)?.value || '').trim();
+    if (pm.id === 'online' && on) {
+      const url = normalizePayUrl(detail);
+      if (!url) { toast(detail ? 'Enter a full web address for Pay online, like https://pay.yourbusiness.com' : 'Add the web address for Pay online.', 'error'); document.getElementById('pm-detail-online')?.focus(); return; }
+      detail = url; document.getElementById('pm-detail-online').value = url;
+    }
+    if (pm.id === 'cashapp' && detail && !detail.startsWith('$')) detail = '$' + detail;
+    if (pm.id === 'venmo' && detail && !detail.startsWith('@') && !/\s|@.*\./.test(detail)) detail = '@' + detail;
+    list.push({ id: pm.id, on, detail });
+  }
+  await txPut('settings', { key: 'payment_methods', value: list });
+  window._payMethods = list;
+  renderPaymentMethodsSettings(list);
+  toast(`Forms of payment saved (${list.filter(x => x.on).length} selected).`);
 }
 
 // ---------- Unit sizes & pricing (settings key: unit_sizes) ----------
