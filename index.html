@@ -3445,14 +3445,13 @@ function formatPhone(v) {
   let out = d.length > 6 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : d.length ? `(${d}` : '';
   return ext ? `${out} x${ext}` : out;
 }
-document.addEventListener('input', ev => {
-  const el = ev.target;
-  if (!(el instanceof HTMLInputElement) || el.type !== 'tel') return;
+const isTelInput = el => el instanceof HTMLInputElement && el.type === 'tel';
+function formatTelInput(el, inputType) {
   if (el.value.trim().startsWith('+')) return;
   const prev = el.dataset.prevPhone || '';
   let val = el.value, caret = el.selectionStart ?? val.length;
   // Backspacing over a ")", " " or "-" removes the digit before it, so deleting never gets stuck
-  if (ev.inputType === 'deleteContentBackward' && val.replace(/\D/g, '') === prev.replace(/\D/g, '') && caret > 0) {
+  if (inputType === 'deleteContentBackward' && val.replace(/\D/g, '') === prev.replace(/\D/g, '') && caret > 0) {
     const before = val.slice(0, caret), i = before.search(/\d\D*$/);
     if (i >= 0) { val = val.slice(0, i) + val.slice(i + 1); caret = i; }
   }
@@ -3462,7 +3461,15 @@ document.addEventListener('input', ev => {
   let pos = 0, n = 0;
   while (pos < out.length && n < digitsLeft) { if (/\d/.test(out[pos])) n++; pos++; }
   if (document.activeElement === el) try { el.setSelectionRange(pos, pos); } catch (e) {}
+}
+// Phone keyboards (Android and others) can type each digit as an unfinished "composition".
+// Rewriting the box in the middle of one garbles the number, so wait until the keyboard commits it.
+document.addEventListener('input', ev => {
+  if (!isTelInput(ev.target) || ev.isComposing || ev.inputType === 'insertCompositionText') return;
+  formatTelInput(ev.target, ev.inputType);
 }, true);
+document.addEventListener('compositionend', ev => { if (isTelInput(ev.target)) formatTelInput(ev.target, 'insertText'); }, true);
+document.addEventListener('focusout', ev => { if (isTelInput(ev.target) && ev.target.value) { ev.target.value = formatPhone(ev.target.value); ev.target.dataset.prevPhone = ev.target.value; } }, true);
 // Numbers filled in from saved records are shown the same way
 document.addEventListener('focusin', ev => {
   const el = ev.target;
