@@ -6175,17 +6175,17 @@ function printReport() {
 // =================== BRANDING (white-label) ========================
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
-// Bump APP_VERSION and add a RELEASE_NOTES entry (newest first) with every release.
-const APP_VERSION = '1.0.0';
+// Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
+const APP_VERSION = '2.1.5';
 const APP_RELEASE_DATE = '2026-12-16';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
-  { v: '1.0.0', date: '2026-12-16', items: ['About section in Settings with version and developer information', 'Add several units at once from the Add Unit window'] },
-  { v: '0.9.0', date: '2026-12-15', items: ['Color schemes and dark mode', 'Settings sections open and close', 'Print & Share for customer accounts, with payment options and PDF summary', 'Sales tax option', 'Business name and logo on receipts and printed reports', 'Random 9-digit account numbers', 'Phone numbers and addresses formatted everywhere', 'Move-in wizard: license photo and one-click Next'] },
-  { v: '0.8.0', date: '2026-12-14', items: ['Ledger: deposits billed, exact cents, one past-due rule, real due dates and write-offs', 'Former tenants who still owe stay visible'] },
-  { v: '0.7.0', date: '2026-12-13', items: ['Ledger is the one source of truth for balances, payments, late fees and move-outs'] },
-  { v: '0.6.0', date: '2026-12-12', items: ['Unit sizes and pricing in Settings', 'Automatic late fees after the grace period, with Waive', 'Waiting list: Convert to Customer', 'Note reminders on the calendar', 'Plain-language customer activity', 'Dashboard notifications'] },
-  { v: '0.5.0', date: '2026-12-11', items: ['StorVanna launched: new look, white-label branding, sign-in fits one screen'] }
+  { v: '2.1.5', date: '2026-12-16', items: ['About section in Settings with version and developer information', 'Add several units at once from the Add Unit window'] },
+  { date: '2026-12-15', items: ['Color schemes and dark mode', 'Settings sections open and close', 'Print & Share for customer accounts, with payment options and PDF summary', 'Sales tax option', 'Business name and logo on receipts and printed reports', 'Random 9-digit account numbers', 'Phone numbers and addresses formatted everywhere', 'Move-in wizard: license photo and one-click Next'] },
+  { date: '2026-12-14', items: ['Ledger: deposits billed, exact cents, one past-due rule, real due dates and write-offs', 'Former tenants who still owe stay visible'] },
+  { date: '2026-12-13', items: ['Ledger is the one source of truth for balances, payments, late fees and move-outs'] },
+  { date: '2026-12-12', items: ['Unit sizes and pricing in Settings', 'Automatic late fees after the grace period, with Waive', 'Waiting list: Convert to Customer', 'Note reminders on the calendar', 'Plain-language customer activity', 'Dashboard notifications'] },
+  { date: '2026-12-11', items: ['StorVanna launched: new look, white-label branding, sign-in fits one screen'] }
 ];
 const BRANDING_KEY = 'storagecrm_branding';
 let pendingLogo = '';
@@ -6393,7 +6393,7 @@ async function renderAbout() {
   set('about-browser', aboutBrowser());
   set('about-copyright', '\u00a9 ' + new Date().getFullYear() + ' ' + APP_DEVELOPER.name + '. All rights reserved.');
   const notes = document.getElementById('about-release-notes');
-  if (notes) notes.innerHTML = RELEASE_NOTES.map(r => `<li><b>Version ${escHtml(r.v)}</b> &middot; ${escHtml(aboutDate(r.date))}<ul>${r.items.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul></li>`).join('');
+  if (notes) notes.innerHTML = RELEASE_NOTES.map(r => `<li>${r.v ? `<b>Version ${escHtml(r.v)}</b> &middot; ${escHtml(aboutDate(r.date))}` : `<b>${escHtml(aboutDate(r.date))}</b>`}<ul>${r.items.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul></li>`).join('');
   try {
     const biz = (await txGet('settings', 'biz_name'))?.value;
     set('about-licensee', biz || 'Not set yet (add your business name above)');
