@@ -2160,6 +2160,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
           <option value="archived">Archived</option>
         </select>
       </div>
+      <div class="form-hint">Notes, including the move-in notes, are on the customer's Notes tab. Add or delete them there.</div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-edit-customer')">Cancel</button>
@@ -3890,17 +3891,26 @@ async function runLedgerHealthCheck() {
     const remaining = c.charges.reduce((s, ch) => s + ch.remaining, 0);
     if (remaining - c.unapplied !== c.balance) issues.push({ sev: 'high', text: `${custName(c.customer_id)}: allocated balance ${money(remaining - c.unapplied)} does not match ledger total ${money(c.balance)}.` });
   }
-  const rep = (settings.find(s => s.key === 'ledger_migration_report')?.value || []).filter(x => x.old_shown_cents !== x.new_cents);
+  // History only: one-time data updates, with the date they ran. Never shows a per-customer balance;
+  // current balances are only ever computed from the ledger (FIN).
+  const repAll = settings.find(s => s.key === 'ledger_migration_report')?.value || [];
+  const repChanged = repAll.filter(x => x.old_shown_cents !== x.new_cents);
+  const history = [];
+  if (repAll.length) {
+    const at = Math.min(...repAll.map(x => x.at || Date.now()));
+    history.push({ at, text: `Ledger upgrade: rebuilt the balances of ${repAll.length} rental${repAll.length !== 1 ? 's' : ''} from their full history${repChanged.length ? ` (${repChanged.length} differed from what the old screens showed)` : ''}. This was a one-time conversion; current balances come from the ledger and are shown on each customer's profile.` });
+  }
+  (settings.find(s => s.key === 'data_migrations')?.value || []).forEach(x => history.push(x));
+  history.sort((a, b) => (a.at || 0) - (b.at || 0));
   const totalOut = Object.values(FIN.byCustomer).reduce((s, c) => s + Math.max(0, c.balance), 0);
   const fixable = issues.filter(i => i.sev === 'fix').length;
   out.innerHTML = `
     <div style="font-size:14px;margin-bottom:10px;">${allLedger.length} ledger entries · total outstanding ${money(totalOut)} · ${issues.length ? `<strong style="color:var(--danger-ink);">${issues.length} issue${issues.length !== 1 ? 's' : ''} found</strong>` : '<strong style="color:var(--green-dark);">No problems found</strong>'}</div>
     ${issues.length ? `<ul class="health-list">${issues.map(i => `<li class="health-${i.sev}">${escHtml(i.text)}</li>`).join('')}</ul>` : ''}
     ${fixable ? `<button class="btn btn-primary btn-sm" onclick="fixLedgerIssues()"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Fix ${fixable} safe issue${fixable !== 1 ? 's' : ''}</button>` : ''}
-    ${rep.length ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Balances recalculated by the ledger upgrade (${rep.length})</summary>
-      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Unit</th><th class="num">Old screen showed</th><th class="num">Ledger now</th></tr></thead>
-      <tbody>${rep.map(x => `<tr><td><span class="table-link" onclick="navigate('customer-profile',${x.customer_id})">${escHtml(custName(x.customer_id))}</span></td><td>#${escHtml(String(x.unit_number))}</td><td class="num">${money(x.old_shown_cents)}</td><td class="num">${money(x.new_cents)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="form-hint">The old screens subtracted payments twice and never added monthly rent, so their numbers were off. The ledger rebuilt each balance from the move-in date, rent due dates, payments, late fees and balance edits. If a balance still looks wrong, use Add Adjustment on the customer's Payments tab, with a reason.</div></details>` : ''}
+    ${history.length ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Data update history (${history.length})</summary>
+      <ul class="health-list" style="margin-top:8px;">${history.map(h => `<li><strong>${h.at ? fmtDateTime(h.at) : 'Date not recorded'}</strong>: ${escHtml(h.text)}</li>`).join('')}</ul>
+      <div class="form-hint">Past one-time updates, listed for the record. They do not show anyone's current balance.</div></details>` : ''}
   `;
   window._healthIssues = issues;
 }
@@ -4275,6 +4285,35 @@ async function migrateDepositCharges() {
   await txRun(['ledger', 'settings'], async t => {
     for (const e of toAdd) await t.addOnce('ledger', e);
     await t.put('settings', { key: 'ledger_version', value: 2 });
+  });
+  return toAdd.length;
+}
+
+// Notes v1: the move-in wizard stored its Step 3 notes only on the rental, and the New Customer
+// form only on the customer record, so neither showed on the Notes tab. Copy them into the notes
+// store once (dated by when they were written) and log it as a dated entry for the Health Check.
+async function migrateLostNotes() {
+  const ver = await txGet('settings', 'notes_version');
+  if ((parseInt(ver?.value) || 0) >= 1) return 0;
+  const [rentals, customers, notes, units] = await Promise.all([txGetAll('rentals'), txGetAll('customers'), txGetAll('notes'), txGetAll('units')]);
+  const toAdd = [];
+  for (const r of rentals) {
+    const text = (r.notes || '').trim();
+    if (!text || notes.some(n => n.rental_id === r.rental_id && n.note_type === 'move_in')) continue;
+    toAdd.push({ customer_id: r.customer_id, note_type: 'move_in', text, created_at: r.created_at || isoToUTC(r.move_in_date || isoToday()) + 12 * 3600000, rental_id: r.rental_id, unit_number: units.find(u => u.unit_id === r.unit_id)?.unit_number, move_in_date: r.move_in_date, recovered: true });
+  }
+  for (const c of customers) {
+    const text = (c.notes || '').trim();
+    if (!text || notes.some(n => n.customer_id === c.customer_id && (n.from_customer_form || n.text === text))) continue;
+    toAdd.push({ customer_id: c.customer_id, note_type: 'general', text, created_at: c.created_at ? isoToUTC(c.created_at) + 12 * 3600000 : Date.now(), from_customer_form: true, recovered: true });
+  }
+  await txRun(['notes', 'settings'], async t => {
+    for (const n of toAdd) await t.add('notes', n);
+    if (toAdd.length) {
+      const prev = await t.get('settings', 'data_migrations');
+      await t.put('settings', { key: 'data_migrations', value: (prev?.value || []).concat([{ at: Date.now(), text: `Recovered ${toAdd.length} note${toAdd.length !== 1 ? 's' : ''} typed in the Move-In wizard or New Customer form that had not been showing on the Notes tab.` }]) });
+    }
+    await t.put('settings', { key: 'notes_version', value: 1 });
   });
   return toAdd.length;
 }
@@ -4996,7 +5035,10 @@ async function renderProfileNotes() {
   const notes = await txGetByIndex('notes', 'customer_id', profileCustomer.customer_id);
   notes.sort((a,b) => b.created_at - a.created_at);
   const el = document.getElementById('profile-tab-notes');
-  const typeIcons = { general:'<svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>', call:'<svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>', payment:'<svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>', complaint:'<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>', notice:'<svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>', other:'<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>' };
+  const typeIcons = { general:'<svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>', call:'<svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>', payment:'<svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>', complaint:'<svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>', notice:'<svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>', other:'<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>', move_in:'<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>' };
+  const noteTitle = n => n.note_type === 'move_in'
+    ? `Move-in note${n.unit_number != null ? ' · Unit #' + escHtml(String(n.unit_number)) : ''}${n.move_in_date ? ' · moved in ' + fmtDate(n.move_in_date) : ''}`
+    : (capitalize(n.note_type?.replace('_',' '))||'Note');
   el.innerHTML = `
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
       <button class="btn btn-primary" onclick="openNoteModal(${profileCustomer.customer_id})"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>Add Note</button>
@@ -5008,7 +5050,7 @@ async function renderProfileNotes() {
           <div class="card-body" style="padding:16px;">
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
               <span class="icon-tile" style="width:32px;height:32px;">${typeIcons[n.note_type]||'<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>'}</span>
-              <span style="font-weight:700;font-size:14px;">${capitalize(n.note_type?.replace('_',' '))||'Note'}</span>
+              <span style="font-weight:700;font-size:14px;">${noteTitle(n)}</span>
               ${n.reminder_event_id ? `<button type="button" class="badge badge-blue note-reminder-badge" onclick="openCalendarOn('${n.reminder_date}')" title="Open in the calendar"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Reminder ${fmtDate(n.reminder_date)}${n.reminder_time ? ' ' + n.reminder_time : ''}</button>` : ''}
               <span style="color:var(--text-muted);font-size:12px;margin-left:auto;">${fmtDateTime(n.created_at)}</span>
               <button class="btn btn-xs btn-danger" onclick="confirmAction('Delete Note?','${n.reminder_event_id ? 'This note and its calendar reminder will be permanently removed.' : 'This note will be permanently removed.'}',()=>deleteNote(${n.note_id},${profileCustomer.customer_id}),'📝')">Delete</button>
@@ -6120,17 +6162,45 @@ async function runReport(type) {
   }
   else if (type === 'deposit') {
     document.getElementById('report-title').textContent = 'Deposit Summary';
-    const held = allRentals.map(r => ({ r, c: finRental(r.rental_id).depositHeld })).filter(x => x.c !== 0 || x.r.status === 'active');
-    const totalDep = held.reduce((s,x)=>s+x.c,0);
-    body.innerHTML = `<div style="margin-bottom:16px;"><strong>Total Deposits Held: ${money(totalDep)}</strong></div>
+    // Every figure comes from the ledger: deposit_charge entries (billed) and how the allocation
+    // settled them (deposit payments = paid, write-offs = written off, what is left = still owed),
+    // the same source the Revenue Report uses.
+    const D = {};
+    const dep = id => D[id] || (D[id] = { billed: 0, paid: 0, writeOff: 0, other: 0, owed: 0 });
+    for (const c of Object.values(FIN.byCustomer)) {
+      for (const ch of c.charges) if (ch.e.type === 'deposit_charge' && ch.e.rental_id != null) { dep(ch.e.rental_id).billed += ch.e.delta_cents; dep(ch.e.rental_id).owed += ch.remaining; }
+      for (const [txn, lines] of Object.entries(c.allocations || {})) {
+        const k = settleKind(FIN.byTxn[txn]);
+        for (const ln of lines) {
+          if (ln.charge.type !== 'deposit_charge' || ln.charge.rental_id == null) continue;
+          const d = dep(ln.charge.rental_id);
+          if (k === 'paid') d.paid += ln.cents; else if (k === 'writeOff') d.writeOff += ln.cents; else d.other += ln.cents;
+        }
+      }
+    }
+    const rows = allRentals.map(r => ({ r, held: finRental(r.rental_id).depositHeld, ...dep(r.rental_id) }))
+      .filter(x => x.r.status === 'active' || x.held || x.billed || x.paid || x.writeOff || x.owed);
+    rows.sort((a, b) => (a.r.status === 'active' ? 0 : 1) - (b.r.status === 'active' ? 0 : 1));
+    const sum = list => list.reduce((t, x) => ({ billed: t.billed + x.billed, paid: t.paid + x.paid, writeOff: t.writeOff + x.writeOff, other: t.other + x.other, owed: t.owed + x.owed, held: t.held + x.held }), { billed: 0, paid: 0, writeOff: 0, other: 0, owed: 0, held: 0 });
+    const cur = sum(rows.filter(x => x.r.status === 'active')), all = sum(rows);
+    const totalDep = all.held;
+    const showOther = all.other !== 0;
+    const nums = x => `<td class="num">${money(x.billed)}</td><td class="num">${money(x.paid)}</td><td class="num">${money(x.writeOff)}</td>${showOther ? `<td class="num">${money(x.other)}</td>` : ''}<td class="num">${money(x.owed)}</td><td class="num">${money(x.held)}</td>`;
+    const totRow = (label, x) => `<tr class="rpt-total"><td colspan="3"><strong>${label}</strong></td>${nums(x).replace(/<td class="num">([^<]*)<\/td>/g, '<td class="num"><strong>$1</strong></td>')}<td></td></tr>`;
+    const hasFormer = rows.some(x => x.r.status !== 'active');
+    body.innerHTML = `<div style="margin-bottom:16px;display:flex;gap:28px;flex-wrap:wrap;"><strong>Total Deposits Held: ${money(totalDep)}</strong><strong>Total Deposits Still Owed: ${money(all.owed)}</strong></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Unit</th><th>Customer</th><th>Status</th><th>Deposit Held</th><th>Move-In</th></tr></thead>
-      <tbody>${held.map(({ r, c: dep })=>{
+      <thead><tr><th>Unit</th><th>Customer</th><th>Status</th><th class="num">Deposits Billed</th><th class="num">Deposits Paid</th><th class="num">Deposits Written Off</th>${showOther ? '<th class="num">Other Credits</th>' : ''}<th class="num">Deposits Still Owed</th><th class="num">Deposit Held</th><th>Move-In</th></tr></thead>
+      <tbody>${rows.map(x => {
+        const r = x.r;
         const u=allUnits.find(u=>u.unit_id===r.unit_id);
         const c=allCustomers.find(c=>c.customer_id===r.customer_id);
-        return `<tr><td>${u?'#'+u.unit_number:'?'}</td><td>${c?escHtml(c.first_name+' '+c.last_name):'?'}</td><td>${r.status === 'active' ? 'Current' : 'Moved out'}</td><td><strong>${money(dep)}</strong></td><td>${r.move_in_date?fmtDate(r.move_in_date):'—'}</td></tr>`;
-      }).join('')}</tbody>
-    </table></div>`;
+        return `<tr><td>${u?'#'+u.unit_number:'?'}</td><td>${c?escHtml(c.first_name+' '+c.last_name):'?'}</td><td>${r.status === 'active' ? 'Current' : 'Moved out'}</td>${nums(x)}<td>${r.move_in_date?fmtDate(r.move_in_date):'—'}</td></tr>`;
+      }).join('')}
+      ${totRow('Current tenants', cur)}
+      ${hasFormer ? totRow('All rentals (current and moved out)', all) : ''}</tbody>
+    </table></div>
+    <div class="form-hint" style="margin-top:8px;">Billed, paid, written off and still owed come from the deposit charges in the ledger, the same figures as the Revenue Report. Deposit Held is the deposit money on hand: paid in, less any returned or applied to the balance at move-out.${showOther ? ' Other Credits are credits or adjustments that lowered a deposit charge.' : ''}</div>`;
   }
   else if (type === 'move_in_out') {
     document.getElementById('report-title').textContent = 'Move-In / Move-Out This Month';
@@ -7559,6 +7629,7 @@ async function saveNewCustomer() {
     created_at: isoToday()
   };
   const customerId = await addCustomer(obj);
+  if (obj.notes) await txAdd('notes', { customer_id: customerId, note_type: 'general', text: obj.notes, created_at: Date.now(), from_customer_form: true });
   // Feature 2: Save DL photo to documents if provided
   if (dlData) {
     const dlDate = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
@@ -8102,7 +8173,7 @@ async function confirmRental() {
     const facility = receiptFacility();
     await refreshFinance();
     const priorBal = wizardState.customerId !== 'new' ? finCustomer(wizardState.customerId).balance : 0;
-    const result = await txRun(['customers','rentals','units','ledger','settings','activity_log','unit_history','waiting_list','documents'], async t => {
+    const result = await txRun(['customers','rentals','units','ledger','settings','activity_log','unit_history','waiting_list','documents','notes'], async t => {
       let customerId = wizardState.customerId;
       let customerName = wizardState.customerName;
       if (customerId === 'new') {
@@ -8140,6 +8211,11 @@ async function confirmRental() {
       };
       const rentalId = await t.add('rentals', rental);
       await t.put('units', { ...unit, status: 'occupied' });
+      // The Step 3 notes become a real customer note (Notes tab, export), tagged with the move-in
+      if (wizardState.notes) {
+        await t.add('notes', { customer_id: customerId, note_type: 'move_in', text: wizardState.notes, created_at: Date.now(), rental_id: rentalId, unit_number: unit.unit_number, move_in_date: wizardState.moveIn, created_by: currentUser?.name || 'Staff' });
+        await t.log(customerId, 'Note added: 📝 Move in');
+      }
       const base = { customer_id: customerId, rental_id: rentalId, unit_id: unitId, unit_number: unit.unit_number };
       let bal = priorBal;
       let prorEntry = null;
@@ -8987,6 +9063,7 @@ async function initApp() {
     await assignMissingAccountNumbers();
     await migrateToLedger();     // one-time: turn old balance fields and payments into ledger entries
     await migrateDepositCharges(); // one-time: bill deposits that earlier move-ins stored but never charged
+    await migrateLostNotes();      // one-time: move-in / new-customer notes into the Notes tab
     await runBilling();          // post rent due through today, then late fees after the grace period
     await checkEvictionFlags();  // Feature 11: Flag accounts after 3 consecutive months
     navigate('dashboard');
