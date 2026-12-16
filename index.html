@@ -4759,7 +4759,7 @@ async function loadCustomerProfile(customerId) {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" onclick="openRecordPaymentModal(null, ${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Record Payment</button>
+        <button class="btn btn-primary btn-sm" id="profile-make-payment-btn" onclick="profileMakePayment(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Make Payment</button>
         <button class="btn btn-gold btn-sm" onclick="openRentalWizard(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg>New Rental</button>
         <button class="btn btn-secondary btn-sm" onclick="openEditCustomerModal(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button>
         <button class="btn btn-ghost btn-sm" onclick="openNoteModal(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>Note</button>
@@ -7915,6 +7915,11 @@ function wizardPickCustomer(id, name) {
 // Placeholder: will open a Stripe card payment for the amount on step 4. Does nothing yet.
 function wizardMakePayment() {
   toast('Card payments are coming soon. For now, record the payment with Collect Payment & Continue.', 'info');
+}
+
+// Placeholder: will open a Stripe card payment for this customer. Does nothing yet.
+function profileMakePayment(customerId) {
+  toast('Card payments are coming soon. To record a payment now, use Record Payment in the Balance Breakdown.', 'info');
 }
 
 function wizardSaveNewCustomer() {
