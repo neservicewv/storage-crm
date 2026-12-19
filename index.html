@@ -1127,6 +1127,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   .card-header > div { flex-wrap: wrap; }
   .card, .kpi-card { min-width: 0; }
   .card-title { min-width: 0; overflow-wrap: anywhere; }
+  /* Title keeps its natural width, so header buttons drop below it instead of
+     squeezing it into a one-letter column. Settings accordions keep the chevron beside it. */
+  .card-header > .card-title { flex: 1 1 auto; }
+  .acc-card > .card-header > .card-title { flex: 1 1 0; }
+  /* Active rental card: title on its own line, action buttons share the row below */
+  .rental-head > .card-title { flex: 1 1 100%; }
+  .rental-head > .rental-actions { flex: 1 1 100%; }
+  .rental-head > .rental-actions > .btn { flex: 1 1 auto; justify-content: center; }
 
   /* Unit grid */
   .unit-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
@@ -4885,9 +4893,9 @@ async function renderProfileOverview() {
           const depHeld = finRental(r.rental_id).depositHeld;
           return `
           <div class="card">
-            <div class="card-header">
+            <div class="card-header rental-head">
               <span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-unit"/></svg>Unit #${unit ? unit.unit_number : '?'} — ${unit?.unit_size||'—'} Active Rental</span>
-              <div style="display:flex;gap:6px;">
+              <div class="rental-actions" style="display:flex;gap:6px;">
                 <button class="btn btn-xs btn-secondary" onclick="addManualLateFee(${r.rental_id})"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add Late Fee</button>
                 <button class="btn btn-xs btn-secondary" onclick="openEditRentModal(${r.rental_id})"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Edit Rent</button>
                 <button class="btn btn-xs btn-danger" onclick="openMoveOutModal(${r.rental_id})"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Move-Out</button>
