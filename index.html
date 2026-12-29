@@ -1009,6 +1009,27 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .ledger-amount.debit  { color: var(--danger-ink); }
 .ledger-balance { color: var(--text-secondary); width: 90px; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* =================== PAST DUE CARDS (total and by months late; each one filters the list) =================== */
+.pd-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.pd-card { --pd-color: var(--brand-ink); --pd-ink: var(--pd-color); font: inherit; text-align: left; color: var(--text-primary); background: var(--bg-card); border: 2px solid transparent; border-left: 6px solid var(--pd-color); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; cursor: pointer; transition: border-color var(--transition), box-shadow var(--transition); }
+.pd-card:hover { box-shadow: 0 6px 18px rgba(10,23,78,0.12); }
+.pd-card[aria-pressed="true"] { border-color: var(--pd-color); background: var(--bg-subtle); }
+.pd-card > span { display: block; }
+.pd-card-label { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--pd-ink); }
+.pd-card-amt { font-size: 26px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pd-card-sub { font-size: 14px; color: var(--text-muted); }
+.pd-card.is-1 { --pd-color: var(--sum-amber); --pd-ink: #8F6700; }
+.pd-card.is-2 { --pd-color: var(--sum-orange); --pd-ink: #B4540A; }
+.pd-card.is-3 { --pd-color: var(--sum-red); }
+html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --pd-ink: var(--pd-color); }
+@media (max-width: 1000px) { .pd-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .pd-cards { gap: 10px; margin-bottom: 16px; }
+  .pd-card { padding: 12px; }
+  .pd-card-label { font-size: 12px; letter-spacing: 0.02em; }
+  .pd-card-amt { font-size: 21px; }
+  .pd-card-sub { font-size: 13px; }
+}
 /* =================== PAST DUE STATUS =================== */
 .pd-row-current td:first-child { box-shadow: inset 4px 0 0 var(--status-current); }
 .pd-row-soon td:first-child   { box-shadow: inset 4px 0 0 #EAB308; }
@@ -1690,6 +1711,12 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
             <div class="page-title">Past Due Accounts</div>
             <div class="page-subtitle" id="pastdue-subtitle">Accounts requiring attention</div>
           </div>
+        </div>
+        <div class="pd-cards" id="pastdue-cards" role="group" aria-label="Show accounts by how late they are">
+          <button type="button" class="pd-card" data-pd="all" aria-pressed="true" onclick="setPastDueBucket('all')"><span class="pd-card-label">All past due</span><span class="pd-card-amt">$0.00</span><span class="pd-card-sub">0 units</span></button>
+          <button type="button" class="pd-card is-1" data-pd="1" aria-pressed="false" onclick="setPastDueBucket('1')"><span class="pd-card-label">1 month late</span><span class="pd-card-amt">$0.00</span><span class="pd-card-sub">0 units</span></button>
+          <button type="button" class="pd-card is-2" data-pd="2" aria-pressed="false" onclick="setPastDueBucket('2')"><span class="pd-card-label">2 months late</span><span class="pd-card-amt">$0.00</span><span class="pd-card-sub">0 units</span></button>
+          <button type="button" class="pd-card is-3" data-pd="3" aria-pressed="false" onclick="setPastDueBucket('3')"><span class="pd-card-label">3+ months late</span><span class="pd-card-amt">$0.00</span><span class="pd-card-sub">0 units</span></button>
         </div>
         <!-- Status legend -->
         <div class="legend" aria-label="Past due status colors">
@@ -6240,8 +6267,30 @@ async function loadPastDue() {
 function sortPastDue(mode) { pdSortMode = mode; loadPastDue(); }
 function filterPastDue() { loadPastDue(); }
 
+// The cards at the top: which one is picked, and which rows it covers.
+// The same month groups as the dashboard's Money owed card.
+let pdBucket = 'all';
+const PD_BUCKETS = {
+  all: () => true,
+  1: r => r.monthsLate <= 1,
+  2: r => r.monthsLate === 2,
+  3: r => r.monthsLate >= 3
+};
+// Picking the card that is already on goes back to all
+function setPastDueBucket(b) { pdBucket = b === pdBucket ? 'all' : b; loadPastDue(); }
+function renderPastDueCards(pastRows) {
+  document.querySelectorAll('#pastdue-cards .pd-card').forEach(el => {
+    const list = pastRows.filter(PD_BUCKETS[el.dataset.pd]), g = list.filter(r => r.inGrace).length;
+    el.querySelector('.pd-card-amt').textContent = money(list.reduce((s, r) => s + r.pastDueCents, 0));
+    el.querySelector('.pd-card-sub').textContent = `${list.length} unit${list.length !== 1 ? 's' : ''}` + (g ? ` · ${g} in ${FIN.grace}-day grace` : '');
+    el.setAttribute('aria-pressed', String(el.dataset.pd === pdBucket));
+  });
+}
+
 function renderPastDue(rows) {
   const q = (document.getElementById('pastdue-search')?.value || '').toLowerCase();
+  // Cards and subtitle are always the full totals. The search and the picked card only narrow the list.
+  const totals = dueSummary(rows);
   let list = rows;
   if (q) {
     list = list.filter(r => {
@@ -6252,26 +6301,32 @@ function renderPastDue(rows) {
   if (pdSortMode === 'days') list.sort((a,b) => b.daysLate - a.daysLate);
   else list.sort((a,b) => b.balance - a.balance);
   const sm = dueSummary(list);
-  const g = BILLING.grace;
-  let former = formerOwing(allRentals, allCustomers, allUnits).list;
+  const all = pdBucket === 'all';
+  const pastRows = sm.pastRows.filter(PD_BUCKETS[pdBucket]), todayRows = all ? sm.todayRows : [];
+  let former = all ? formerOwing(allRentals, allCustomers, allUnits).list : [];
   if (q) former = former.filter(x => `${x.customer.first_name} ${x.customer.last_name}`.toLowerCase().includes(q) || x.units.some(u => String(u).toLowerCase().includes(q)));
   const formerCents = former.reduce((t, x) => t + x.cents, 0);
+  const count = (n, w) => `${n} ${w}${n !== 1 ? 's' : ''}`;
   document.getElementById('pastdue-subtitle').textContent =
-    `${sm.past.accounts} past due account${sm.past.accounts !== 1 ? 's' : ''} · ${sm.past.units} unit${sm.past.units !== 1 ? 's' : ''} · ${money(sm.past.cents)} past due` +
-    (sm.past.inGrace ? ` (${sm.past.inGrace} still in the ${g}-day grace period, no late fee yet)` : '') +
-    (sm.today.units ? ` · ${money(sm.today.cents)} due today (${sm.today.units} unit${sm.today.units !== 1 ? 's' : ''})` : '') +
-    (former.length ? ` · Former tenants still owing: ${money(formerCents)} (${former.length}), listed separately` : '');
+    `${count(totals.past.units, 'unit')} past due · ${count(totals.past.accounts, 'customer')} · ${money(totals.past.cents)} owed · late = any day after the due date`;
+  renderPastDueCards(totals.pastRows);
   updatePastDueBadge();
   const tbody = document.getElementById('pastdue-tbody');
-  if (list.length === 0 && former.length === 0) {
+  if (!pastRows.length && !todayRows.length && !former.length && (q || !all)) {
+    const label = { all: 'past due', 1: '1 month late', 2: '2 months late', 3: '3 or more months late' }[pdBucket];
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state" style="padding:40px;"><h3>${q ? 'No matches' : 'No units here'}</h3><p>${q ? `Nothing ${label} matches your search.` : `No units are ${label}.`}</p></div></td></tr>`;
+    return;
+  }
+  if (!pastRows.length && !todayRows.length && !former.length) {
     tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state" style="padding:40px;"><div class="empty-icon" style="background:var(--success-bg);color:var(--success);"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></div><h3>No past due accounts!</h3><p>All accounts are current.</p></div></td></tr>';
     return;
   }
-  const head = (txt, n) => `<tr class="pd-section"><td colspan="9"><strong>${txt}</strong> <span class="muted">(${n})</span></td></tr>`;
+  const head = (txt, n, cents) => `<tr class="pd-section"><td colspan="9"><strong>${txt}</strong> <span class="muted">(${n} · ${money(cents)})</span></td></tr>`;
+  const pastHead = { all: 'Past due — not paid by the due date', 1: '1 month late', 2: '2 months late', 3: '3 or more months late' }[pdBucket];
   tbody.innerHTML =
-    (sm.pastRows.length ? head('Past due — not paid by the due date', sm.pastRows.length) + sm.pastRows.map(pastDueRow).join('') : '') +
-    (sm.todayRows.length ? head('Due today — not late yet', sm.todayRows.length) + sm.todayRows.map(pastDueRow).join('') : '') +
-    (former.length ? head('Former tenants still owing — moved out or archived, not counted in the past due totals', former.length) + former.map(formerRow).join('') : '');
+    (pastRows.length ? head(pastHead, pastRows.length, pastRows.reduce((t, r) => t + r.pastDueCents, 0)) + pastRows.map(pastDueRow).join('') : '') +
+    (todayRows.length ? head('Due today — not late yet', todayRows.length, sm.today.cents) + todayRows.map(pastDueRow).join('') : '') +
+    (former.length ? head('Former tenants still owing — moved out or archived, not counted in the past due totals', former.length, formerCents) + former.map(formerRow).join('') : '');
 }
 
 // =================== REPORTS ========================
@@ -6537,10 +6592,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.1', date: '2026-12-29', items: ['Past Due: cards at the top show the total past due and what is 1, 2 and 3+ months late; click a card to see just those units'] },
   { v: '2.2.0', date: '2026-12-29', items: ['Dashboard: new summary cards for this month\'s rent, money owed and units', 'Customer account: Next Payment, Bill Cycle and Active Units cards at the top', 'Past due starts the day after the due date everywhere; late fees still wait for the grace period'] },
   { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment', 'Dashboard: Record Payment button now says Take Payment', 'Payment form: Pay with Card button (coming soon)', 'Receipts and move-in payments: Email button (coming soon)'] },
   { v: '2.1.6', date: '2026-12-29', items: ['Rental Agreement section in Settings: upload, view, download or replace your blank agreement', 'Customers agree to the rental agreement and sign on screen at sign-up and move-in, saved in Documents', 'Print & Share moved into Documents'] },
