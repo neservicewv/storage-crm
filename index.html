@@ -4995,7 +4995,7 @@ async function renderProfilePayments() {
     <div class="card" style="margin-bottom:20px;">
       <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Balance Breakdown</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="openRecordPaymentModal(null, ${cid})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Record Payment</button>
+          <button class="btn btn-primary btn-sm" onclick="openRecordPaymentModal(null, ${cid})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Make Payment</button>
           <button class="btn btn-secondary btn-sm" onclick="openLedgerEntryModal(${cid}, 'charge')"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add Charge</button>
           <button class="btn btn-secondary btn-sm" onclick="openLedgerEntryModal(${cid}, 'credit')" ${admin ? '' : 'disabled title="Admins only"'}><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg>Add Credit</button>
           <button class="btn btn-secondary btn-sm" onclick="openLedgerEntryModal(${cid}, 'adjustment')" ${admin ? '' : 'disabled title="Admins only"'}><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Add Adjustment</button>
@@ -6297,10 +6297,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.1.6';
+const APP_VERSION = '2.1.7';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment'] },
   { v: '2.1.6', date: '2026-12-29', items: ['Rental Agreement section in Settings: upload, view, download or replace your blank agreement', 'Customers agree to the rental agreement and sign on screen at sign-up and move-in, saved in Documents', 'Print & Share moved into Documents'] },
   { v: '2.1.5', date: '2026-12-16', items: ['About section in Settings with version and developer information', 'Add several units at once from the Add Unit window'] },
   { date: '2026-12-15', items: ['Color schemes and dark mode', 'Settings sections open and close', 'Print & Share for customer accounts, with payment options and PDF summary', 'Sales tax option', 'Business name and logo on receipts and printed reports', 'Random 9-digit account numbers', 'Phone numbers and addresses formatted everywhere', 'Move-in wizard: license photo and one-click Next'] },
@@ -8295,7 +8296,7 @@ function wizardMakePayment() {
 
 // Placeholder: will open a Stripe card payment for this customer. Does nothing yet.
 function profileMakePayment(customerId) {
-  toast('Card payments are coming soon. To record a payment now, use Record Payment in the Balance Breakdown.', 'info');
+  toast('Card payments are coming soon. To record a payment now, use Make Payment in the Balance Breakdown.', 'info');
 }
 
 function wizardSaveNewCustomer() {
