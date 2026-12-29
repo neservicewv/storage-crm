@@ -711,6 +711,13 @@ textarea.form-control { resize: vertical; min-height: 88px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width: 16px; height: 16px; }
 
 /* =================== SEARCH BAR =================== */
+.cust-search { display: flex; gap: 8px; flex: 1 1 380px; min-width: 0; }
+.cust-search > select { flex: 0 0 auto; width: 168px; min-height: 42px; }
+.cust-search > .search-bar-wrap { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 480px) {
+  .cust-search { flex: 1 1 100%; flex-direction: column; }
+  .cust-search > select { width: 100%; }
+}
 .search-bar-wrap { position: relative; }
 .search-bar {
   width: 100%;
@@ -1583,9 +1590,20 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
         </div>
         <div class="card">
           <div class="card-header" style="flex-wrap:wrap;gap:12px;">
-            <div class="search-bar-wrap" style="flex:1;min-width:200px;">
-              <span class="search-icon"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
-              <input type="search" class="search-bar" id="customer-search" name="customer-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Search by name, account #, unit #, phone, or email…" oninput="filterCustomers()">
+            <div class="cust-search">
+              <select class="form-control" id="customer-search-by" aria-label="Search customers by" onchange="setCustomerSearchBy()">
+                <option value="any">Anything</option>
+                <option value="unit">Unit number</option>
+                <option value="name">Name</option>
+                <option value="phone">Phone number</option>
+                <option value="email">Email</option>
+                <option value="account">Account number</option>
+                <option value="address">Address</option>
+              </select>
+              <div class="search-bar-wrap">
+                <span class="search-icon"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
+                <input type="search" class="search-bar" id="customer-search" name="customer-search-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-label="Search customers" placeholder="Search by name, unit, phone, email, account…" oninput="filterCustomers()">
+              </div>
             </div>
             <div class="filter-bar" style="margin-bottom:0;">
               <span class="filter-chip active" data-filter="active" onclick="setCustomerFilter('active',this)">Active</span>
@@ -4907,8 +4925,62 @@ function setCustomerFilter(f, el) {
   renderCustomers();
 }
 
+// What the "search by" drop-down on the Customers page can look in
+const CUSTOMER_SEARCH_HINTS = {
+  any: 'Search by name, unit, phone, email, account…',
+  unit: 'Type a unit number…',
+  name: 'Type a first or last name…',
+  phone: 'Type a phone number…',
+  email: 'Type an email address…',
+  account: 'Type an account number…',
+  address: 'Type a street, city, state, or ZIP…'
+};
+function setCustomerSearchBy() {
+  const box = document.getElementById('customer-search');
+  box.placeholder = CUSTOMER_SEARCH_HINTS[document.getElementById('customer-search-by').value];
+  renderCustomers();
+  box.focus();
+}
+// Current units, or past units once a customer has moved out
+function customerUnitNumbers(customerId) {
+  const mine = allRentals.filter(r => r.customer_id === customerId);
+  const active = mine.filter(r => r.status === 'active');
+  return (active.length ? active : mine)
+    .map(r => String(allUnits.find(u => u.unit_id === r.unit_id)?.unit_number ?? '').toLowerCase());
+}
+function searchCustomers(list, text, by) {
+  const q = text.trim().toLowerCase();
+  if (!q) return list;
+  const words = q.split(/[\s,]+/).filter(Boolean);
+  const has = v => String(v || '').toLowerCase().includes(q);
+  const hasWords = v => { const t = String(v || '').toLowerCase(); return words.length > 0 && words.every(w => t.includes(w)); };
+  // Phone and account numbers match on digits alone, however they are typed
+  const digits = /[a-z@]/.test(q) ? '' : q.replace(/\D/g, '');
+  const phoneDigits = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
+  const phoneHit = v => !!phoneDigits && String(v || '').replace(/\D/g, '').includes(phoneDigits);
+  const unitQ = q.replace(/^(unit\b)?\s*#?\s*/, '');
+  // A complete unit number finds that unit only, so 5 does not also bring up 15 and 50
+  const unitExists = allUnits.some(u => String(u.unit_number).toLowerCase() === unitQ);
+  const tests = {
+    unit: c => !!unitQ && customerUnitNumbers(c.customer_id).some(n => unitExists ? n === unitQ : n.includes(unitQ)),
+    name: c => hasWords(`${c.first_name} ${c.last_name}`),
+    phone: c => [c.phone, ...(c.additional_phones || [])].some(phoneHit),
+    email: c => has(c.email),
+    account: c => !!digits && String(c.account_number || '').includes(digits),
+    address: c => hasWords([c.address, c.address_street, c.address_city, c.address_state, c.address_zip].filter(Boolean).join(' '))
+  };
+  if (by !== 'any') return list.filter(tests[by]);
+  return list.filter(c =>
+    tests.name(c) || tests.email(c) || tests.address(c) ||
+    // "#5" or "unit 5" means that unit; a bare number can be part of anything
+    (unitQ !== q ? tests.unit(c) : customerUnitNumbers(c.customer_id).some(n => n.includes(q))) ||
+    (digits.length >= 3 && (tests.account(c) || tests.phone(c) || phoneHit(c.ec_phone))) ||
+    hasWords(c.ec_name) || has(c.notes));
+}
+
 function renderCustomers() {
-  const q = (document.getElementById('customer-search')?.value || '').toLowerCase();
+  const q = (document.getElementById('customer-search')?.value || '').trim();
+  const by = document.getElementById('customer-search-by')?.value || 'any';
   let list = allCustomers;
   if (customerFilter === 'active') list = list.filter(c => c.status === 'active');
   else if (customerFilter === 'former') list = list.filter(c => c.status === 'former' || c.status === 'archived');
@@ -4917,24 +4989,16 @@ function renderCustomers() {
     Object.values(FIN ? FIN.byCustomer : {}).forEach(c => { if (c.pastDue > 0) pdCids.add(c.customer_id); });
     list = list.filter(c => pdCids.has(c.customer_id));
   }
-  if (q) {
-    list = list.filter(c => {
-      const name = `${c.first_name} ${c.last_name}`.toLowerCase();
-      const phone = (c.phone||'').toLowerCase();
-      const email = (c.email||'').toLowerCase();
-      const units = allRentals.filter(r => r.customer_id === c.customer_id).map(r => {
-        const u = allUnits.find(u => u.unit_id === r.unit_id);
-        return u ? u.unit_number : '';
-      }).join(' ').toLowerCase();
-      const qd = q.replace(/\D/g, '');
-      const acct = qd.length >= 3 && (c.account_number || '').includes(qd);
-      const phoneHit = qd.length >= 3 && phone.replace(/\D/g, '').includes(qd);
-      return name.includes(q) || phone.includes(q) || phoneHit || email.includes(q) || units.includes(q) || acct;
-    });
-  }
+  list = searchCustomers(list, q, by);
   document.getElementById('customer-count-label').textContent = `${list.length} customer${list.length !== 1 ? 's' : ''}`;
   const tbody = document.getElementById('customers-tbody');
   if (list.length === 0) {
+    // The match may be a former customer hidden by the Active / Past Due / Former buttons
+    const elsewhere = q && customerFilter !== 'all' ? searchCustomers(allCustomers, q, by).length : 0;
+    if (elsewhere) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state" style="padding:36px;"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></div><h3>No matches in this list</h3><p>${elsewhere} matching customer${elsewhere !== 1 ? 's are' : ' is'} under All.</p><button class="btn btn-primary btn-sm" onclick="setCustomerFilter('all',document.querySelector('#page-customers [data-filter=all]'))">Show in All</button></div></td></tr>`;
+      return;
+    }
     tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state" style="padding:36px;"><div class="empty-icon"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></div><h3>No customers found</h3><p>Try a different search or filter, or add a new customer.</p><button class="btn btn-primary btn-sm" onclick="openNewCustomerModal()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New Customer</button></div></td></tr>';
     return;
   }
@@ -6592,10 +6656,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.2.2';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.2', date: '2026-12-29', items: ['Customers: choose what to search by (anything, unit number, name, phone, email, account number or address)'] },
   { v: '2.2.1', date: '2026-12-29', items: ['Past Due: cards at the top show the total past due and what is 1, 2 and 3+ months late; click a card to see just those units'] },
   { v: '2.2.0', date: '2026-12-29', items: ['Dashboard: new summary cards for this month\'s rent, money owed and units', 'Customer account: Next Payment, Bill Cycle and Active Units cards at the top', 'Past due starts the day after the due date everywhere; late fees still wait for the grace period'] },
   { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment', 'Dashboard: Record Payment button now says Take Payment', 'Payment form: Pay with Card button (coming soon)', 'Receipts and move-in payments: Email button (coming soon)'] },
