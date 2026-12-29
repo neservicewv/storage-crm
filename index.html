@@ -1453,7 +1453,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
           </div>
           <div class="dash-actions">
             <button class="btn btn-primary btn-lg" onclick="openRentalWizard(null)"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg>New Rental / Move-In</button>
-            <button class="btn btn-gold btn-lg" onclick="openRecordPaymentModal(null)"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Record Payment</button>
+            <button class="btn btn-gold btn-lg" onclick="openRecordPaymentModal(null)"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Take Payment</button>
             <button class="btn btn-secondary" onclick="openNewCustomerModal()"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>New Customer</button>
             <button class="btn btn-secondary" onclick="openWaitingListModal()"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>Add to Waiting List</button>
             <button class="btn btn-secondary dash-notif-btn" id="dash-notif-btn" onclick="openDashNotifications()"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Notifications<span class="dash-notif-count" id="dash-notif-count" style="display:none;">0</span></button>
@@ -2358,6 +2358,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-payment')">Cancel</button>
+      <button class="btn btn-secondary" id="pay-card-btn" onclick="payWithCard()"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Pay with Card</button>
       <button class="btn btn-primary" id="pay-save-btn" onclick="savePayment()"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Record Payment</button>
     </div>
   </div>
@@ -6301,7 +6302,7 @@ const APP_VERSION = '2.1.7';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
-  { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment'] },
+  { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment', 'Dashboard: Record Payment button now says Take Payment', 'Payment form: Pay with Card button (coming soon)'] },
   { v: '2.1.6', date: '2026-12-29', items: ['Rental Agreement section in Settings: upload, view, download or replace your blank agreement', 'Customers agree to the rental agreement and sign on screen at sign-up and move-in, saved in Documents', 'Print & Share moved into Documents'] },
   { v: '2.1.5', date: '2026-12-16', items: ['About section in Settings with version and developer information', 'Add several units at once from the Add Unit window'] },
   { date: '2026-12-15', items: ['Color schemes and dark mode', 'Settings sections open and close', 'Print & Share for customer accounts, with payment options and PDF summary', 'Sales tax option', 'Business name and logo on receipts and printed reports', 'Random 9-digit account numbers', 'Phone numbers and addresses formatted everywhere', 'Move-in wizard: license photo and one-click Next'] },
@@ -8292,6 +8293,11 @@ function wizardPickCustomer(id, name) {
 // Placeholder: will open a Stripe card payment for the amount on step 4. Does nothing yet.
 function wizardMakePayment() {
   toast('Card payments are coming soon. For now, record the payment with Collect Payment & Continue.', 'info');
+}
+
+// Placeholder: will charge the payment form's amount by card (Stripe). Records nothing yet.
+function payWithCard() {
+  toast('Card payments are coming soon. For now, use Record Payment to save this payment.', 'info');
 }
 
 // Placeholder: will open a Stripe card payment for this customer. Does nothing yet.
