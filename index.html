@@ -237,6 +237,11 @@ h1, h2, h3, h4 { letter-spacing: -0.01em; }
 .logo-upload-preview { width: 100%; min-height: 96px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; background: var(--bg-subtle); margin-bottom: 10px; padding: 10px; }
 .logo-upload-preview img { max-width: 100%; max-height: 90px; object-fit: contain; }
 .logo-upload-preview .empty { color: var(--text-muted); font-size: 13px; }
+.agreement-file { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle); padding: 12px; margin-bottom: 10px; }
+.agreement-file > div { min-width: 0; }
+.agreement-name { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.agreement-meta { font-size: 12px; color: var(--text-muted); }
+.agreement-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 #sidebar-nav { flex: 1; overflow-y: auto; padding: 4px 12px 12px; }
 .nav-section-label {
   font-size: 11px;
@@ -1822,6 +1827,15 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
             <div class="card-body">
               <div class="pm-grid" id="pm-list"></div>
               <button class="btn btn-primary" style="margin-top:14px;" onclick="savePaymentMethods()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save Payment Options</button>
+            </div>
+          </div>
+          <div class="card" id="rental-agreement-card">
+            <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>Rental Agreement</span></div>
+            <div class="card-body">
+              <p style="font-size:14px;color:var(--text-secondary);margin-bottom:14px;">Keep your blank rental agreement here so it is always handy to open, print or download. Signed copies go under Documents on each customer's profile.</p>
+              <div id="agreement-current"></div>
+              <input type="file" id="agreement-file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style="display:none;" aria-label="Rental agreement file" onchange="handleAgreementUpload(event)">
+              <div class="form-hint">PDF, Word, JPG or PNG, up to 10 MB. Saves as soon as you choose the file, and is included in your data backup.</div>
             </div>
           </div>
           <div class="card">
@@ -6261,10 +6275,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.1.5';
-const APP_RELEASE_DATE = '2026-12-16';
+const APP_VERSION = '2.1.6';
+const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.1.6', date: '2026-12-29', items: ['Rental Agreement section in Settings: upload, view, download or replace your blank agreement'] },
   { v: '2.1.5', date: '2026-12-16', items: ['About section in Settings with version and developer information', 'Add several units at once from the Add Unit window'] },
   { date: '2026-12-15', items: ['Color schemes and dark mode', 'Settings sections open and close', 'Print & Share for customer accounts, with payment options and PDF summary', 'Sales tax option', 'Business name and logo on receipts and printed reports', 'Random 9-digit account numbers', 'Phone numbers and addresses formatted everywhere', 'Move-in wizard: license photo and one-click Next'] },
   { date: '2026-12-14', items: ['Ledger: deposits billed, exact cents, one past-due rule, real due dates and write-offs', 'Former tenants who still owe stay visible'] },
@@ -6539,6 +6554,7 @@ async function loadSettings() {
   if (settings.late_fee) document.getElementById('set-late-fee').value = moneyField(settings.late_fee);
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
   renderPaymentMethodsSettings(settings.payment_methods);
+  renderAgreement();
   document.getElementById('set-auto-late-fees').checked = settings.auto_late_fees !== 'off';
   document.getElementById('set-tax-on').checked = settings.tax_on === 'on';
   document.getElementById('set-tax-rate').value = settings.tax_rate ? fmtRate(parseTaxRate(settings.tax_rate) || 0) : '';
@@ -6736,6 +6752,113 @@ async function saveSettings() {
   window._facility = { name: data.biz_name, phone: data.biz_phone, address: data.biz_addr, addressParts: data.biz_addr_parts, email: data.biz_email };
   toast('Settings saved successfully.');
   try { if (data.auto_late_fees !== 'off') await postLateFees(); await refreshFinance(); await syncUnitStatuses(); } catch(e) {}
+}
+
+
+// ---------- Rental agreement (Settings > Rental Agreement) ----------
+// The facility's blank agreement: one record in the documents store with a fixed id and no
+// customer_id, so it never shows on a customer. It is not in the settings store because that
+// store is read in full on every balance refresh.
+const AGREEMENT_ID = 'rental_agreement';
+const AGREEMENT_MAX_BYTES = 10 * 1024 * 1024;
+const AGREEMENT_TYPES = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+};
+// The type always comes from this list, never from the file itself, so a web page can't be opened as an agreement.
+function agreementType(name) {
+  const ext = (/\.([a-z0-9]+)$/i.exec(name || '') || [])[1];
+  return AGREEMENT_TYPES[(ext || '').toLowerCase()] || '';
+}
+function agreementCanView(name) { return /^image\/|pdf$/.test(agreementType(name)); }
+
+async function renderAgreement() {
+  const box = document.getElementById('agreement-current');
+  if (!box) return;
+  const doc = await txGet('documents', AGREEMENT_ID);
+  const ic = i => `<svg class="ic" aria-hidden="true"><use href="#${i}"/></svg>`;
+  const pick = `onclick="document.getElementById('agreement-file').click()"`;
+  box.innerHTML = doc ? `
+    <div class="agreement-file">
+      <span class="icon-tile">${docIcon(agreementType(doc.file_name))}</span>
+      <div>
+        <div class="agreement-name">${escHtml(doc.file_name)}</div>
+        <div class="agreement-meta">${fmtBytes(doc.file_size)} &nbsp;•&nbsp; Uploaded ${fmtDateTime(doc.uploaded_at)}${doc.uploaded_by ? ' by ' + escHtml(doc.uploaded_by) : ''}</div>
+      </div>
+    </div>
+    <div class="agreement-actions">
+      ${agreementCanView(doc.file_name) ? `<button type="button" class="btn btn-sm btn-primary" onclick="viewAgreement()">${ic('i-eye')}View</button>` : ''}
+      <button type="button" class="btn btn-sm btn-secondary" onclick="downloadAgreement()">${ic('i-download')}Download</button>
+      <button type="button" class="btn btn-sm btn-secondary" ${pick}>${ic('i-upload')}Replace</button>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="confirmAction('Remove Rental Agreement?','This removes the file from StorVanna. Download it first if you need a copy.',()=>removeAgreement(),'📁','Remove')">${ic('i-x')}Remove</button>
+    </div>` : `
+    <div class="logo-upload-preview"><span class="empty">No rental agreement uploaded</span></div>
+    <div class="agreement-actions"><button type="button" class="btn btn-sm btn-primary" ${pick}>${ic('i-upload')}Upload Rental Agreement</button></div>`;
+}
+
+async function handleAgreementUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (!agreementType(file.name)) { toast('Please choose a PDF, Word, JPG or PNG file.', 'error'); return; }
+  if (!file.size) { toast('That file is empty. Please choose another.', 'error'); return; }
+  if (file.size > AGREEMENT_MAX_BYTES) { toast('The rental agreement must be under 10 MB.', 'error'); return; }
+  const old = await txGet('documents', AGREEMENT_ID);
+  if (old) confirmAction('Replace Rental Agreement?', `"${file.name}" will take the place of "${old.file_name}".`, () => saveAgreement(file), '📁', 'Replace', 'btn-primary');
+  else await saveAgreement(file);
+}
+
+async function saveAgreement(file) {
+  try {
+    const data = await new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = () => res(reader.result);
+      reader.onerror = () => rej(reader.error);
+      reader.readAsDataURL(file);
+    });
+    await txRun(['documents'], t => t.put('documents', {
+      doc_id: AGREEMENT_ID, file_name: file.name, file_type: agreementType(file.name), file_size: file.size,
+      file_data: data, uploaded_at: Date.now(), uploaded_by: currentUser?.name || 'Staff'
+    }));
+    toast('Rental agreement saved.');
+  } catch (e) {
+    console.error('saveAgreement:', e);
+    toast('Could not save that file. This device may be out of storage space.', 'error');
+  }
+  await renderAgreement();
+}
+
+function agreementUrl(doc) {
+  const bin = atob(doc.file_data.split(',')[1]);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: agreementType(doc.file_name) || 'application/octet-stream' }));
+}
+
+async function viewAgreement() {
+  // Opened before the file is read: browsers block a window that opens later than the click
+  const w = window.open('', '_blank');
+  if (!w) { toast('Allow pop-ups to view the agreement, or use Download.', 'error'); return; }
+  try {
+    const url = agreementUrl(await txGet('documents', AGREEMENT_ID));
+    w.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+  } catch (e) { w.close(); toast('Could not open the agreement.', 'error'); }
+}
+
+async function downloadAgreement() {
+  const doc = await txGet('documents', AGREEMENT_ID);
+  if (!doc) return;
+  const url = agreementUrl(doc);
+  const a = document.createElement('a');
+  a.href = url; a.download = doc.file_name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function removeAgreement() {
+  await txDelete('documents', AGREEMENT_ID);
+  toast('Rental agreement removed.');
+  await renderAgreement();
 }
 
 
@@ -7163,12 +7286,15 @@ async function mergeDuplicateCustomers() {
 async function clearAllData() {
   // A full backup file is downloaded first, so payment history is never lost for good
   await exportData();
+  // The blank rental agreement is part of Settings, which this keeps
+  const agreement = await txGet('documents', AGREEMENT_ID);
   const stores = ['customers','units','rentals','ledger','payments','notes','documents','activity_log','waiting_list','unit_history','calendar_events'];
   for (const store of stores) {
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).clear();
     await new Promise((res,rej) => { tx.oncomplete = res; tx.onerror = rej; });
   }
+  if (agreement) await txPut('documents', agreement);
   await txPut('settings', { key: 'receipt_seq', value: 0 });
   toast('All data cleared. A backup file was downloaded first.');
   await refreshFinance();
