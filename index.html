@@ -1333,6 +1333,9 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .health-warn { color: #9A3412; }
 .health-fix { color: var(--text-primary, inherit); }
 #receipt-body { max-height: 65vh; overflow: auto; }
+/* Keeps Close, Email, Download and Print on one row */
+#modal-receipt .modal { max-width: 490px; }
+@media (max-width: 480px) { #modal-receipt .modal-footer { gap: 6px; } #modal-receipt .modal-footer .btn .ic { display: none; } }
 .receipt{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:420px;margin:0 auto;color:#0A174E;font-size:14px}
 .receipt-head{text-align:center;margin-bottom:12px}.receipt-biz{font-size:18px;font-weight:800}.receipt-title{margin-top:8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:#475569}
 .receipt-table{width:100%;border-collapse:collapse;margin-bottom:10px}.receipt-table th{text-align:left;font-weight:500;color:#475569;padding:4px 8px 4px 0;vertical-align:top}.receipt-table td{text-align:right;padding:4px 0;font-weight:600}
@@ -2607,6 +2610,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-receipt')">Close</button>
       <div style="flex:1;"></div>
+      <button class="btn btn-secondary" id="receipt-email-btn" onclick="emailReceipt()"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Email</button>
       <button class="btn btn-secondary" onclick="downloadReceipt()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download</button>
       <button class="btn btn-primary" onclick="printReceipt()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg>Print</button>
     </div>
@@ -3710,6 +3714,11 @@ async function openReceipt(entryId) {
 }
 function receiptDocument(e) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ${escHtml(e.receipt_no || '')}</title><style>body{padding:24px}${RECEIPT_CSS}</style></head><body>${receiptHtml(e)}</body></html>`;
+}
+// Placeholder: will email the receipt to the customer. Sends nothing yet.
+// Used by the receipt window (receiptEntryId) and by the move-in payment on step 5.
+function emailReceipt() {
+  toast('Emailing receipts is coming soon.', 'info');
 }
 async function printReceipt() {
   const e = await txGet('ledger', receiptEntryId);
@@ -6302,7 +6311,7 @@ const APP_VERSION = '2.1.7';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
-  { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment', 'Dashboard: Record Payment button now says Take Payment', 'Payment form: Pay with Card button (coming soon)'] },
+  { v: '2.1.7', date: '2026-12-29', items: ['Customer account: the payment button in the Balance Breakdown now says Make Payment', 'Dashboard: Record Payment button now says Take Payment', 'Payment form: Pay with Card button (coming soon)', 'Receipts and move-in payments: Email button (coming soon)'] },
   { v: '2.1.6', date: '2026-12-29', items: ['Rental Agreement section in Settings: upload, view, download or replace your blank agreement', 'Customers agree to the rental agreement and sign on screen at sign-up and move-in, saved in Documents', 'Print & Share moved into Documents'] },
   { v: '2.1.5', date: '2026-12-16', items: ['About section in Settings with version and developer information', 'Add several units at once from the Add Unit window'] },
   { date: '2026-12-15', items: ['Color schemes and dark mode', 'Settings sections open and close', 'Print & Share for customer accounts, with payment options and PDF summary', 'Sales tax option', 'Business name and logo on receipts and printed reports', 'Random 9-digit account numbers', 'Phone numbers and addresses formatted everywhere', 'Move-in wizard: license photo and one-click Next'] },
@@ -8536,6 +8545,7 @@ function renderWizardStep5(body, footer) {
           <div>Date: ${fmtDate(pay.date)}</div>
           ${pay.ref ? `<div>Reference: ${pay.ref}</div>` : ''}
         </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="wizard-email-receipt-btn" style="margin-top:12px;" onclick="emailReceipt()"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Email Receipt</button>
       </div></div>` : '<div class="card" style="grid-column:1/-1;"><div class="card-body"><div class="alert alert-warning" style="margin:0;">No initial payment recorded — you can add it later.</div></div></div>'}
     </div>
     <div id="wz-sign" style="margin-top:16px;"></div>
