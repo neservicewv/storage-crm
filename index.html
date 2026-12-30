@@ -2750,7 +2750,7 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
       </div>
       <div class="form-group" id="le-dir-wrap" style="display:none;">
         <label for="le-direction">This adjustment</label>
-        <select class="form-control" id="le-direction"><option value="increase">Raises the balance (customer owes more)</option><option value="decrease">Lowers the balance (customer owes less)</option></select>
+        <select class="form-control" id="le-direction"><option value="increase">Charge balance (customer owes more)</option><option value="decrease">Credit balance (customer owes less)</option></select>
       </div>
       <div class="form-group" id="le-method-wrap" style="display:none;">
         <label for="le-method">Paid back by</label>
@@ -6657,10 +6657,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.3';
+const APP_VERSION = '2.2.4';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.4', date: '2026-12-29', items: ['Add Adjustment: the choices now say Charge balance or Credit balance'] },
   { v: '2.2.3', date: '2026-12-29', items: ['Customer account: Change link next to the Monthly Rate on each unit'] },
   { v: '2.2.2', date: '2026-12-29', items: ['Customers: choose what to search by (anything, unit number, name, phone, email, account number or address)'] },
   { v: '2.2.1', date: '2026-12-29', items: ['Past Due: cards at the top show the total past due and what is 1, 2 and 3+ months late; click a card to see just those units'] },
