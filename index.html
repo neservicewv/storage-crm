@@ -5080,7 +5080,7 @@ async function loadCustomerProfile(customerId) {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" id="profile-make-payment-btn" onclick="profileMakePayment(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Make Payment</button>
+        <button class="btn btn-primary btn-sm" id="profile-make-payment-btn" onclick="openRecordPaymentModal(null, ${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Take Payment</button>
         <button class="btn btn-secondary btn-sm" onclick="openEditCustomerModal(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Edit</button>
         <button class="btn btn-ghost btn-sm" onclick="openNoteModal(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>Note</button>
         ${profileCustomer.status === 'former' && !activeRentals.length ? `<button class="btn btn-ghost btn-sm" onclick="openPermDeleteModal(${customerId})"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Archive</button>` : ''}
@@ -6657,10 +6657,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.4';
+const APP_VERSION = '2.2.5';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.5', date: '2026-12-29', items: ['Customer account: the payment button at the top now says Take Payment and opens the payment form'] },
   { v: '2.2.4', date: '2026-12-29', items: ['Add Adjustment: the choices now say Charge balance or Credit balance'] },
   { v: '2.2.3', date: '2026-12-29', items: ['Customer account: Change link next to the Monthly Rate on each unit'] },
   { v: '2.2.2', date: '2026-12-29', items: ['Customers: choose what to search by (anything, unit number, name, phone, email, account number or address)'] },
@@ -8662,11 +8663,6 @@ function wizardMakePayment() {
 // Placeholder: will charge the payment form's amount by card (Stripe). Records nothing yet.
 function payWithCard() {
   toast('Card payments are coming soon. For now, use Record Payment to save this payment.', 'info');
-}
-
-// Placeholder: will open a Stripe card payment for this customer. Does nothing yet.
-function profileMakePayment(customerId) {
-  toast('Card payments are coming soon. To record a payment now, use Make Payment in the Balance Breakdown.', 'info');
 }
 
 function wizardSaveNewCustomer() {
