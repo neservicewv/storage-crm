@@ -771,6 +771,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .pm-item .login-remember { font-size: 14px; font-weight: 600; color: var(--text-primary); min-height: 28px; }
 .pm-item .pm-detail { margin-top: 8px; display: none; }
 .pm-item.on .pm-detail { display: block; }
+.due-modes { display: grid; gap: 10px; margin-bottom: 6px; }
 .pm-item .pm-detail label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
 @media (max-width: 760px) { .pm-grid { grid-template-columns: 1fr; } }
 /* Print & Share */
@@ -1890,9 +1891,23 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
           <div class="card">
             <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Billing Defaults</span></div>
             <div class="card-body">
-              <div class="form-group">
-                <label>Rent Due Day of Month</label>
-                <input type="number" class="form-control" id="set-due-day" value="1" min="1" max="28">
+              <div class="form-group" role="radiogroup" aria-labelledby="set-due-mode-label">
+                <label id="set-due-mode-label">When Is Rent Due?</label>
+                <div class="due-modes">
+                  <div class="pm-item on" id="due-mode-fixed-box">
+                    <label class="login-remember"><input type="radio" name="set-due-mode" id="set-due-mode-fixed" value="fixed" checked onchange="toggleDueMode()"> Same day for everyone</label>
+                    <div class="form-hint">Every new customer's rent is due on the day you pick. The first month is prorated up to that day.</div>
+                    <div class="pm-detail">
+                      <label for="set-due-day">Rent Due Day of Month (1 to 28)</label>
+                      <input type="number" class="form-control" id="set-due-day" value="1" min="1" max="28">
+                    </div>
+                  </div>
+                  <div class="pm-item" id="due-mode-movein-box">
+                    <label class="login-remember"><input type="radio" name="set-due-mode" id="set-due-mode-movein" value="move_in" onchange="toggleDueMode()"> Each customer's move-in day</label>
+                    <div class="form-hint">Someone who moves in on the 5th pays on the 5th, someone who moves in on the 10th pays on the 10th. A full month is charged at move-in. In shorter months, the 29th, 30th and 31st become the last day.</div>
+                  </div>
+                </div>
+                <div class="form-hint">This applies to new move-ins. Customers you already have keep their current due date.</div>
               </div>
               <div class="form-group">
                 <label>Late Fee Amount ($)</label>
@@ -3081,14 +3096,38 @@ function prorationCents(moveInISO, firstDueISO, rateCents) {
   return { days, dim, cents, dailyCents: Math.round(rateCents / dim) };
 }
 
+// Settings > Billing Defaults > When Is Rent Due? decides the first due date of a new move-in:
+//   fixed   = the next time the chosen day of the month comes around
+//   move_in = one month after move-in, on the same day of the month
+function defaultFirstDue(moveInISO) {
+  if (!moveInISO) return '';
+  return BILLING.dueMode === 'move_in' ? addMonthsISO(moveInISO, 1) : nextDayOfMonthAfter(moveInISO, BILLING.dueDay);
+}
+// True when this move-in is billed on its move-in day (a first due date changed by hand is not)
+function billsOnMoveInDay(moveInISO, firstDueISO) {
+  return BILLING.dueMode === 'move_in' && !!moveInISO && firstDueISO === addMonthsISO(moveInISO, 1);
+}
+// Rent charged at move-in: a full month when billed on the move-in day, otherwise prorated
+function moveInRentCents(moveInISO, firstDueISO, rateCents) {
+  const pr = prorationCents(moveInISO, firstDueISO, rateCents);
+  return pr.days && billsOnMoveInDay(moveInISO, firstDueISO) ? { ...pr, cents: rateCents, fullMonth: true } : pr;
+}
+
 // Contractual rent due dates for a rental, from its first due date through `untilISO`.
 // Stops at the move-out date: no rent is charged for a due date on or after move-out.
+// The nth rent due date (0 = the first). Customers billed on their move-in day keep that day:
+// after a move-in on the 31st, rent is due Feb 28 and then Mar 31, not Mar 28.
+function rentDueDateN(r, first, n) {
+  const d = addMonthsISO(first, n);
+  if (r.due_mode !== 'move_in' || !(r.bill_day > 28)) return d;
+  return d.slice(0, 8) + String(Math.min(r.bill_day, daysInMonthISO(d))).padStart(2, '0');
+}
 function scheduledDueDates(r, untilISO) {
   const first = r.first_due_date || r.next_due_date;
   if (!first) return [];
   const out = [];
   for (let n = 0; n < 600; n++) {
-    const d = addMonthsISO(first, n);
+    const d = rentDueDateN(r, first, n);
     if (d > untilISO) break;
     if (r.move_out_date && d >= r.move_out_date) break;
     out.push(d);
@@ -3098,7 +3137,7 @@ function scheduledDueDates(r, untilISO) {
 function nextScheduledDue(r, fromISO) {
   const first = r.first_due_date || r.next_due_date;
   if (!first) return null;
-  for (let n = 0; n < 600; n++) { const d = addMonthsISO(first, n); if (d >= fromISO) return d; }
+  for (let n = 0; n < 600; n++) { const d = rentDueDateN(r, first, n); if (d >= fromISO) return d; }
   return null;
 }
 
@@ -3133,7 +3172,7 @@ function entryLabel(e, byTxn) {
     if (o && o.type === 'deposit') return 'Deposit reversed';
     return o ? `${(LEDGER_TYPES[o.type]?.label || 'Entry')} reversed` : 'Reversal';
   }
-  if (e.type === 'rent' && e.prorated) return 'Prorated rent';
+  if (e.type === 'rent' && e.prorated) return e.full_month ? "First month's rent" : 'Prorated rent';
   if (e.type === 'late_fee' && e.manual) return 'Late fee (added by hand)';
   if (e.type === 'charge' && isLateFeeEntry(e)) return 'Late fee';
   return LEDGER_TYPES[e.type]?.label || e.type;
@@ -3256,7 +3295,7 @@ function computeFinance(entries, rentals, todayISO, grace) {
 
 let FIN = null;
 let allLedger = [];
-let BILLING = { lateFeeCents: 2000, grace: 5, auto: true };
+let BILLING = { lateFeeCents: 2000, grace: 5, auto: true, dueMode: 'fixed', dueDay: 1 };
 async function refreshFinance() {
   const [entries, rentals, bs] = await Promise.all([txGetAll('ledger'), txGetAll('rentals'), getBillingSettings()]);
   allLedger = entries;
@@ -3342,7 +3381,8 @@ async function postRecurringRent() {
 async function getBillingSettings() {
   const s = {}; (await txGetAll('settings')).forEach(x => s[x.key] = x.value);
   const fee = parseFloat(s.late_fee); const g = parseInt(s.grace);
-  return { lateFeeCents: toCents(isNaN(fee) ? 20 : fee), grace: isNaN(g) ? 5 : Math.max(0, g), auto: s.auto_late_fees !== 'off', tax: taxFromSettings(s) };
+  return { lateFeeCents: toCents(isNaN(fee) ? 20 : fee), grace: isNaN(g) ? 5 : Math.max(0, g), auto: s.auto_late_fees !== 'off', tax: taxFromSettings(s),
+    dueMode: s.due_mode === 'move_in' ? 'move_in' : 'fixed', dueDay: Math.min(28, Math.max(1, parseInt(s.due_day) || 1)) };
 }
 
 // ---- sales tax ----
@@ -4484,7 +4524,7 @@ function rentDueEvents(rentals, fromISO, toISO) {
     const first = r.first_due_date || r.next_due_date;
     if (!first) continue;
     for (let n = 0; n < 600; n++) {
-      const d = addMonthsISO(first, n);
+      const d = rentDueDateN(r, first, n);
       if (d > toISO) break;
       if (r.move_out_date && d >= r.move_out_date) break;
       if (d >= fromISO) out.push({ date: d, rental: r });
@@ -6657,10 +6697,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.6';
+const APP_VERSION = '2.2.7';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.7', date: '2026-12-29', items: ['Billing Defaults: choose whether rent is due on the same day for everyone or on each customer\'s move-in day', 'Move-in form: the first due date now follows your Billing Defaults and the move-in date'] },
   { v: '2.2.6', date: '2026-12-29', items: ['Customer account: the payment button in the Payments tab now says Take Payment'] },
   { v: '2.2.5', date: '2026-12-29', items: ['Customer account: the payment button at the top now says Take Payment and opens the payment form'] },
   { v: '2.2.4', date: '2026-12-29', items: ['Add Adjustment: the choices now say Charge balance or Credit balance'] },
@@ -6941,6 +6982,8 @@ async function loadSettings() {
   applyTheme(settings.theme || currentTheme);
   renderLogoPreview();
   if (settings.due_day) document.getElementById('set-due-day').value = settings.due_day;
+  document.getElementById(settings.due_mode === 'move_in' ? 'set-due-mode-movein' : 'set-due-mode-fixed').checked = true;
+  toggleDueMode();
   if (settings.late_fee) document.getElementById('set-late-fee').value = moneyField(settings.late_fee);
   if (settings.grace) document.getElementById('set-grace').value = settings.grace;
   renderPaymentMethodsSettings(settings.payment_methods);
@@ -7102,6 +7145,11 @@ function deleteUser(userId) {
   }, '🗑️', 'Delete', 'btn-danger');
 }
 
+function toggleDueMode() {
+  const moveIn = document.getElementById('set-due-mode-movein').checked;
+  document.getElementById('due-mode-fixed-box').classList.toggle('on', !moveIn);
+  document.getElementById('due-mode-movein-box').classList.toggle('on', moveIn);
+}
 function toggleTaxFields() {
   document.getElementById('set-tax-fields').style.display = document.getElementById('set-tax-on').checked ? '' : 'none';
   updateTaxExample();
@@ -7118,13 +7166,19 @@ async function saveSettings() {
   if (document.getElementById('set-tax-on').checked && !parseTaxRate(document.getElementById('set-tax-rate').value)) {
     toast('Enter a sales tax rate between 0 and 100%, or turn off Collect sales tax.', 'error'); document.getElementById('set-tax-rate').focus(); return;
   }
+  const dueMode = document.getElementById('set-due-mode-movein').checked ? 'move_in' : 'fixed';
+  const dueDayEl = document.getElementById('set-due-day');
+  const dueDayOk = /^\d+$/.test(dueDayEl.value.trim()) && +dueDayEl.value >= 1 && +dueDayEl.value <= 28;
+  if (dueMode === 'fixed' && !dueDayOk) { toast('Enter a rent due day from 1 to 28.', 'error'); dueDayEl.focus(); return; }
+  if (!dueDayOk) dueDayEl.value = BILLING.dueDay;
   const data = {
     biz_name: document.getElementById('set-biz-name').value,
     biz_phone: document.getElementById('set-biz-phone').value,
     biz_addr: bizAddr.address,
     biz_addr_parts: bizAddr,
     biz_email: document.getElementById('set-biz-email').value,
-    due_day: document.getElementById('set-due-day').value,
+    due_mode: dueMode,
+    due_day: String(+dueDayEl.value),
     late_fee: moneyField(document.getElementById('set-late-fee').value),
     grace: document.getElementById('set-grace').value,
     auto_late_fees: document.getElementById('set-auto-late-fees').checked ? 'on' : 'off',
@@ -8695,17 +8749,16 @@ function wizardEC() {
 function renderWizardStep3(body, footer) {
   const unit = allUnits.find(u => u.unit_id === wizardState.unitId);
   const today = isoToday();
-  const nextMonth = new Date();
-  nextMonth.setMonth(nextMonth.getMonth() + 1);
-  const nextDue = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth()+1).padStart(2,'0')}-01`;
+  const nextDue = defaultFirstDue(wizardState.moveIn || today);
   body.innerHTML = `
     <h3 style="margin-bottom:4px;">Step 3: Rental Information</h3>
     <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">Unit #${unit?.unit_number} — ${wizardState.customerName}</p>
     <div class="form-row">
       <div class="form-group"><label>Move-In Date *</label>
-        <input type="date" class="form-control" id="wz-movein" value="${wizardState.moveIn||today}" oninput="updateProration()"></div>
+        <input type="date" class="form-control" id="wz-movein" value="${wizardState.moveIn||today}" oninput="wizardMoveInChanged()"></div>
       <div class="form-group"><label>First Rent Due Date *</label>
-        <input type="date" class="form-control" id="wz-duedate" value="${wizardState.dueDate||nextDue}" oninput="updateProration()"></div>
+        <input type="date" class="form-control" id="wz-duedate" value="${wizardState.dueDate||nextDue}" oninput="wizardState.dueTouched = !!this.value; updateProration()">
+        <div class="form-hint" id="wz-due-hint"></div></div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Monthly Rate ($) *</label>
@@ -8732,6 +8785,13 @@ function renderWizardStep3(body, footer) {
   setTimeout(updateProration, 50);
 }
 
+// The first due date follows the move-in date until someone types a due date themselves
+function wizardMoveInChanged() {
+  const moveIn = document.getElementById('wz-movein').value;
+  if (moveIn && !wizardState.dueTouched) document.getElementById('wz-duedate').value = defaultFirstDue(moveIn);
+  updateProration();
+}
+
 function updateProration() {
   const moveInVal = document.getElementById('wz-movein')?.value;
   const dueDateVal = document.getElementById('wz-duedate')?.value;
@@ -8739,11 +8799,14 @@ function updateProration() {
   const depC = toCents(document.getElementById('wz-dep')?.value);
   const panel = document.getElementById('proration-body');
   if (!panel) return;
+  document.getElementById('wz-due-hint').textContent = !dueDateVal ? ''
+    : billsOnMoveInDay(moveInVal, dueDateVal) ? `Rent is due on the ${ordinalDay(parseInt(moveInVal.slice(8)))} of each month, their move-in day.`
+    : `Rent is due on the ${ordinalDay(parseInt(dueDateVal.slice(8)))} of each month.`;
   if (!moveInVal || rateC <= 0) {
     panel.innerHTML = '<span style="color:var(--text-muted);">Enter move-in date and monthly rate to see proration.</span>';
     return;
   }
-  const pr = prorationCents(moveInVal, dueDateVal, rateC);
+  const pr = moveInRentCents(moveInVal, dueDateVal, rateC);
   const dim = daysInMonthISO(moveInVal);
   const moveInDay = parseInt(moveInVal.slice(8));
   const typeText = !dueDateVal || dueDateVal <= moveInVal
@@ -8755,13 +8818,13 @@ function updateProration() {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-bottom:10px;">
       <div><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Move-In Day: <strong>Day ${moveInDay} of ${dim}</strong></div>
       <div><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg>Daily Rate: <strong>${money(Math.round(rateC / dim))}/day</strong></div>
-      <div><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>Prorated Period: <strong>${typeText}</strong></div>
-      <div><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg>Prorated Rent: <strong style="color:var(--green-dark);">${money(pr.cents)}</strong></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>${pr.fullMonth ? 'First Period' : 'Prorated Period'}: <strong>${typeText}</strong></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg>${pr.fullMonth ? "First Month's Rent" : 'Prorated Rent'}: <strong style="color:var(--green-dark);">${money(pr.cents)}</strong></div>
     </div>
     <div style="background:var(--bg-card);border-radius:8px;padding:10px 14px;border:1px solid var(--brand-tint-2);">
       <div style="font-weight:700;font-size:13px;margin-bottom:6px;"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>First Payment Summary</div>
       <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
-        <div style="display:flex;justify-content:space-between;"><span>Prorated Rent (${pr.days} days):</span><strong>${money(pr.cents)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>${pr.fullMonth ? "First Month's Rent" : `Prorated Rent (${pr.days} days)`}:</span><strong>${money(pr.cents)}</strong></div>
         ${taxC > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Sales Tax (${fmtRate(TAX.rate)}%):</span><strong>${money(taxC)}</strong></div>` : ''}
         ${depC > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Security Deposit:</span><strong>${money(depC)}</strong></div>` : ''}
         <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;margin-top:2px;font-size:14px;">
@@ -8790,7 +8853,7 @@ function wizardSaveStep3() {
 function renderWizardStep4(body, footer) {
   const unit = allUnits.find(u => u.unit_id === wizardState.unitId);
   const rateC = toCents(wizardState.rate);
-  const pr = prorationCents(wizardState.moveIn, wizardState.dueDate, rateC);
+  const pr = moveInRentCents(wizardState.moveIn, wizardState.dueDate, rateC);
   const rentTaxC = plusTax('rent', pr.cents) - pr.cents;
   const proratedRent = fromCents(pr.cents + rentTaxC);
   const prorateNote = pr.days && pr.cents !== rateC
@@ -8800,7 +8863,7 @@ function renderWizardStep4(body, footer) {
     <h3 style="margin-bottom:4px;">Step 4: Initial Payment</h3>
     <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">Unit #${unit?.unit_number} — Monthly Rate: $${fmt(wizardState.rate)}${taxNote('rent', rateC)}</p>
     <div class="alert alert-info" style="margin-bottom:16px;">
-      First payment due at move-in: <strong>$${fmt(proratedRent)}</strong> prorated rent${rentTaxC ? ` (${money(pr.cents)} + ${money(rentTaxC)} sales tax)` : ''}${wizardState.deposit > 0 ? ` + <strong>$${fmt(wizardState.deposit)}</strong> deposit = <strong>$${fmt(proratedRent + (wizardState.deposit||0))}</strong> total` : ''}. Skip if collecting separately.
+      First payment due at move-in: <strong>$${fmt(proratedRent)}</strong> ${pr.fullMonth ? "first month's rent" : 'prorated rent'}${rentTaxC ? ` (${money(pr.cents)} + ${money(rentTaxC)} sales tax)` : ''}${wizardState.deposit > 0 ? ` + <strong>$${fmt(wizardState.deposit)}</strong> deposit = <strong>$${fmt(proratedRent + (wizardState.deposit||0))}</strong> total` : ''}. Skip if collecting separately.
     </div>
     <div class="form-group">
       <label>Payment Method</label>
@@ -8921,7 +8984,7 @@ async function confirmRental() {
     if (!unit) throw new Error('Unit not found.');
     if (rentalsNow.some(r => r.unit_id === unitId && r.status === 'active')) throw new Error(`Unit #${unit.unit_number} is already rented. Move the current tenant out first.`);
     const rateC = toCents(wizardState.rate);
-    const pr = prorationCents(wizardState.moveIn, wizardState.dueDate, rateC);
+    const pr = moveInRentCents(wizardState.moveIn, wizardState.dueDate, rateC);
     const pay = wizardState.initialPayment;
     const today = isoToday();
     const facility = receiptFacility();
@@ -8959,7 +9022,8 @@ async function confirmRental() {
         monthly_rate: fromCents(rateC), deposit_amount: wizardState.deposit,
         deposit_paid: pay?.depPaid || 0,
         move_in_date: wizardState.moveIn, first_due_date: wizardState.dueDate,
-        bill_day: parseInt(wizardState.dueDate.slice(8)), next_due_date: wizardState.dueDate,
+        bill_day: parseInt((pr.fullMonth ? wizardState.moveIn : wizardState.dueDate).slice(8)), next_due_date: wizardState.dueDate,
+        due_mode: pr.fullMonth ? 'move_in' : 'fixed',
         status: 'active', notes: wizardState.notes || '',
         created_at: Date.now(), created_by: currentUser?.name || 'Staff', ledger_migrated_at: Date.now()
       };
@@ -8978,7 +9042,7 @@ async function confirmRental() {
       let bal = priorBal;
       let prorEntry = null;
       if (pr.cents > 0) {
-        prorEntry = makeEntry('rent', withTax('rent', { ...base, date: wizardState.moveIn, due_date: wizardState.moveIn, period: wizardState.moveIn, prorated: true, amount_cents: pr.cents, description: `Prorated rent, ${pr.days} days from move-in`, idem_key: `rent:${rentalId}:prorate` }));
+        prorEntry = makeEntry('rent', withTax('rent', { ...base, date: wizardState.moveIn, due_date: wizardState.moveIn, period: wizardState.moveIn, prorated: true, ...(pr.fullMonth ? { full_month: true } : {}), amount_cents: pr.cents, description: pr.fullMonth ? `First month's rent, ${fmtDate(wizardState.moveIn)} to ${fmtDate(addDaysISO(wizardState.dueDate, -1))}` : `Prorated rent, ${pr.days} days from move-in`, idem_key: `rent:${rentalId}:prorate` }));
         await t.add('ledger', prorEntry);
         bal += prorEntry.amount_cents;
       }
@@ -8997,7 +9061,7 @@ async function confirmRental() {
         const e = makeEntry('payment', { ...base, date: pay.date, amount_cents: amt, method: pay.method, reference: pay.ref, notes: 'Initial rent payment at move-in', alloc_rental_id: rentalId, pay_for: 'rent' });
         e.receipt_no = await t.nextReceiptNo();
         e.receipt = { customer_name: customerName, units: [unit.unit_number], previous_balance_cents: bal, remaining_balance_cents: bal - amt,
-          allocation: toRent ? [{ charge_txn: prorEntry.txn_id, description: 'Prorated rent (move-in)', unit_number: unit.unit_number, cents: toRent, tax_cents: taxShare(prorEntry, toRent) }] : [], unapplied_cents: amt - toRent, facility };
+          allocation: toRent ? [{ charge_txn: prorEntry.txn_id, description: pr.fullMonth ? "First month's rent (move-in)" : 'Prorated rent (move-in)', unit_number: unit.unit_number, cents: toRent, tax_cents: taxShare(prorEntry, toRent) }] : [], unapplied_cents: amt - toRent, facility };
         bal -= amt;
         e.entry_id = await t.add('ledger', e);
         receipts.push(e);
