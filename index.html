@@ -5326,7 +5326,7 @@ async function renderProfilePayments() {
     <div class="card" style="margin-bottom:20px;">
       <div class="card-header"><span class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Balance Breakdown</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="openRecordPaymentModal(null, ${cid})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Make Payment</button>
+          <button class="btn btn-primary btn-sm" onclick="openRecordPaymentModal(null, ${cid})"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Take Payment</button>
           <button class="btn btn-secondary btn-sm" onclick="openLedgerEntryModal(${cid}, 'charge')"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add Charge</button>
           <button class="btn btn-secondary btn-sm" onclick="openLedgerEntryModal(${cid}, 'credit')" ${admin ? '' : 'disabled title="Admins only"'}><svg class="ic" aria-hidden="true"><use href="#i-dollar"/></svg>Add Credit</button>
           <button class="btn btn-secondary btn-sm" onclick="openLedgerEntryModal(${cid}, 'adjustment')" ${admin ? '' : 'disabled title="Admins only"'}><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Add Adjustment</button>
@@ -6657,10 +6657,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.5';
+const APP_VERSION = '2.2.6';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.6', date: '2026-12-29', items: ['Customer account: the payment button in the Payments tab now says Take Payment'] },
   { v: '2.2.5', date: '2026-12-29', items: ['Customer account: the payment button at the top now says Take Payment and opens the payment form'] },
   { v: '2.2.4', date: '2026-12-29', items: ['Add Adjustment: the choices now say Charge balance or Credit balance'] },
   { v: '2.2.3', date: '2026-12-29', items: ['Customer account: Change link next to the Monthly Rate on each unit'] },
