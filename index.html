@@ -681,6 +681,7 @@ td.date { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--
 .btn-danger.btn-xs:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
 .table-link { color: var(--brand-ink); font-weight: 600; cursor: pointer; text-decoration: none; border-radius: 4px; }
 .table-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.rate-change { background: none; border: 0; padding: 4px 2px; margin: -4px 0 -4px 4px; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .muted { color: var(--text-muted); }
 
 /* =================== FORMS =================== */
@@ -5255,7 +5256,7 @@ async function renderProfileOverview() {
               </div>
             </div>
             <div class="card-body rental-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;">
-              <div><strong>Monthly Rate:</strong> $${fmt(r.monthly_rate||0)}/mo${taxNote('rent', toCents(r.monthly_rate))}</div>
+              <div><strong>Monthly Rate:</strong> $${fmt(r.monthly_rate||0)}/mo${taxNote('rent', toCents(r.monthly_rate))} <button type="button" class="table-link rate-change" aria-label="Change monthly rent for unit ${unit ? unit.unit_number : ''}" onclick="openEditRentModal(${r.rental_id})">Change</button></div>
               <div><strong>Deposit Held:</strong> ${money(depHeld)}</div>
               <div><strong>Move-In Date:</strong> ${r.move_in_date ? fmtDate(r.move_in_date) : '—'}</div>
               <div><strong>Next Due:</strong> ${r.next_due_date ? fmtDate(r.next_due_date) : '—'}${finRental(r.rental_id).pastDue > 0 ? ` <span class="badge badge-red">Past due · ${daysLate}d</span>` : finRental(r.rental_id).dueNow > 0 ? ' <span class="badge badge-yellow">Due today</span>' : ''}</div>
@@ -6656,10 +6657,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.2';
+const APP_VERSION = '2.2.3';
 const APP_RELEASE_DATE = '2026-12-29';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.3', date: '2026-12-29', items: ['Customer account: Change link next to the Monthly Rate on each unit'] },
   { v: '2.2.2', date: '2026-12-29', items: ['Customers: choose what to search by (anything, unit number, name, phone, email, account number or address)'] },
   { v: '2.2.1', date: '2026-12-29', items: ['Past Due: cards at the top show the total past due and what is 1, 2 and 3+ months late; click a card to see just those units'] },
   { v: '2.2.0', date: '2026-12-29', items: ['Dashboard: new summary cards for this month\'s rent, money owed and units', 'Customer account: Next Payment, Bill Cycle and Active Units cards at the top', 'Past due starts the day after the due date everywhere; late fees still wait for the grace period'] },
