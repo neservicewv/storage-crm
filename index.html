@@ -2413,7 +2413,7 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
     </div>
     <div class="modal-body">
       <div class="form-group">
-        <label>Unit / Customer *</label>
+        <label for="pay-rental" id="pay-rental-label">Unit / Customer *</label>
         <select class="form-control" id="pay-rental" onchange="document.getElementById('pay-amount').value='';onPaymentRentalChange()">
           <option value="">— Select Unit / Customer —</option>
         </select>
@@ -2422,7 +2422,7 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
       <div class="form-group" id="pay-alloc-wrap" style="display:none;">
         <label for="pay-alloc">Apply payment to</label>
         <select class="form-control" id="pay-alloc">
-          <option value="oldest">Oldest unpaid charges first, all units (recommended)</option>
+          <option value="oldest">Oldest unpaid charges first, all units</option>
           <option value="unit">This unit first, then anything else owed</option>
         </select>
       </div>
@@ -5323,7 +5323,7 @@ async function renderProfileOverview() {
               const unit = allUnits.find(u => u.unit_id === r.unit_id);
               const ob = finRental(r.rental_id).balance;
               return `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--border-light);">
-                Unit #${unit?.unit_number||'?'} — ${r.move_in_date ? fmtDate(r.move_in_date) : '?'} to ${r.move_out_date ? fmtDate(r.move_out_date) : '?'} · $${fmt(r.monthly_rate||0)}/mo${r.deposit_returned ? ` · deposit returned $${fmt(r.deposit_returned)}` : ''}${ob > 0 ? ` · <strong style="color:var(--status-late-11);">${money(ob)} still owed</strong> <button class="btn btn-xs btn-primary" onclick="openRecordPaymentModal(${r.rental_id})">Pay</button> ${isAdmin() ? `<button class="btn btn-xs btn-ghost" onclick="openLedgerEntryModal(${r.customer_id}, 'write_off', ${r.rental_id})">Write Off</button>` : ''}` : ''}
+                Unit #${unit?.unit_number||'?'} — ${r.move_in_date ? fmtDate(r.move_in_date) : '?'} to ${r.move_out_date ? fmtDate(r.move_out_date) : '?'} · $${fmt(r.monthly_rate||0)}/mo${r.deposit_returned ? ` · deposit returned $${fmt(r.deposit_returned)}` : ''}${ob > 0 ? ` · <strong style="color:var(--status-late-11);">${money(ob)} still owed</strong> <button class="btn btn-xs btn-primary" onclick="openRecordPaymentModal(${r.rental_id}, ${r.customer_id})">Pay</button> ${isAdmin() ? `<button class="btn btn-xs btn-ghost" onclick="openLedgerEntryModal(${r.customer_id}, 'write_off', ${r.rental_id})">Write Off</button>` : ''}` : ''}
               </div>`;
             }).join('')}
           </div>
@@ -6697,10 +6697,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.7';
-const APP_RELEASE_DATE = '2026-12-29';
+const APP_VERSION = '2.2.8';
+const APP_RELEASE_DATE = '2026-12-30';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.8', date: '2026-12-30', items: ['Customer account: Take Payment now lists only that customer\'s units', 'Customer account: a payment goes to the unit you pick first, then anything else owed'] },
   { v: '2.2.7', date: '2026-12-29', items: ['Billing Defaults: choose whether rent is due on the same day for everyone or on each customer\'s move-in day', 'Move-in form: the first due date now follows your Billing Defaults and the move-in date'] },
   { v: '2.2.6', date: '2026-12-29', items: ['Customer account: the payment button in the Payments tab now says Take Payment'] },
   { v: '2.2.5', date: '2026-12-29', items: ['Customer account: the payment button at the top now says Take Payment and opens the payment form'] },
@@ -9108,6 +9109,7 @@ function wizardBack() { wizardStep--; updateWizardUI(); }
 
 // =================== RECORD PAYMENT ========================
 let payNonce = null;
+// With a customerId (opened inside a customer's account) the unit list holds only that customer's units.
 async function openRecordPaymentModal(rentalId, customerId) {
   await refreshFinance();
   allRentals = await txGetAll('rentals');
@@ -9115,18 +9117,30 @@ async function openRecordPaymentModal(rentalId, customerId) {
   allUnits = await txGetAll('units');
   const select = document.getElementById('pay-rental');
   // Current rentals, plus moved-out rentals that still owe money
-  const list = allRentals.filter(r => r.status === 'active' || finRental(r.rental_id).balance > 0 || r.rental_id === rentalId);
-  select.innerHTML = '<option value="">— Select Unit / Customer —</option>' +
-    list.map(r => {
-      const u = allUnits.find(u => u.unit_id === r.unit_id);
-      const c = allCustomers.find(c => c.customer_id === r.customer_id);
-      return `<option value="${r.rental_id}">${u ? '#'+escHtml(String(u.unit_number)) : '?'} — ${c ? escHtml(c.first_name+' '+c.last_name) : '?'}${r.status !== 'active' ? ' (moved out)' : ''}</option>`;
-    }).join('');
-  if (rentalId) select.value = rentalId;
-  else if (customerId) {
-    const r = list.find(r => r.customer_id === customerId && r.status === 'active') || list.find(r => r.customer_id === customerId);
-    if (r) select.value = r.rental_id;
+  const unitOf = r => allUnits.find(u => u.unit_id === r.unit_id);
+  const list = allRentals.filter(r => (!customerId || r.customer_id === customerId) &&
+    (r.status === 'active' || finRental(r.rental_id).balance > 0 || r.rental_id === rentalId));
+  const label = document.getElementById('pay-rental-label');
+  if (customerId) {
+    const c = allCustomers.find(c => c.customer_id === customerId);
+    label.textContent = c ? `Unit for ${c.first_name} ${c.last_name} *` : 'Unit *';
+    // Current units first, then moved-out ones, each by unit number
+    list.sort((a, b) => (a.status !== 'active') - (b.status !== 'active') ||
+      String(unitOf(a)?.unit_number ?? '').localeCompare(String(unitOf(b)?.unit_number ?? ''), undefined, { numeric: true }));
+    select.innerHTML = list.map(r => {
+      const u = unitOf(r), owed = finRental(r.rental_id).balance;
+      return `<option value="${r.rental_id}">Unit #${escHtml(String(u?.unit_number ?? '?'))}${u?.unit_size ? ` (${escHtml(u.unit_size)})` : ''} — $${fmt(r.monthly_rate||0)}/mo${owed > 0 ? ` — ${money(owed)} owed` : ''}${r.status !== 'active' ? ' (moved out)' : ''}</option>`;
+    }).join('') || '<option value="">No units to pay for</option>';
+  } else {
+    label.textContent = 'Unit / Customer *';
+    select.innerHTML = '<option value="">— Select Unit / Customer —</option>' +
+      list.map(r => {
+        const u = unitOf(r);
+        const c = allCustomers.find(c => c.customer_id === r.customer_id);
+        return `<option value="${r.rental_id}">${u ? '#'+escHtml(String(u.unit_number)) : '?'} — ${c ? escHtml(c.first_name+' '+c.last_name) : '?'}${r.status !== 'active' ? ' (moved out)' : ''}</option>`;
+      }).join('');
   }
+  if (rentalId) select.value = rentalId;
   payNonce = newTxnId();   // one key per opened form: a double-submit cannot record twice
   document.getElementById('pay-date').value = isoToday();
   document.getElementById('pay-date').max = isoToday();
@@ -9135,7 +9149,7 @@ async function openRecordPaymentModal(rentalId, customerId) {
   document.getElementById('pay-notes').value = '';
   document.getElementById('pay-type').value = 'rent';
   document.getElementById('pay-method').value = 'cash';
-  document.getElementById('pay-alloc').value = 'oldest';
+  document.getElementById('pay-alloc').value = customerId ? 'unit' : 'oldest';   // inside an account, pay the chosen unit first
   onPaymentRentalChange();
   openModal('modal-payment');
 }
