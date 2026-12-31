@@ -1607,6 +1607,33 @@ button.pos-dl:hover span { color: var(--brand-ink); }
 .pos-mini-box legend { display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 13px; font-weight: 700; }
 .pos-mini-box legend svg { width: 15px; height: 15px; }
 .pos-mini-total { margin: 12px 0; padding: 10px 14px; border-radius: var(--radius); background: var(--bg-subtle); }
+.bc-in { display: flex; gap: 8px; margin: 0; }
+.bc-in > .form-control { flex: 1; min-width: 0; }
+.bc-in > .btn { flex-shrink: 0; }
+.bc-btns, .bc-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bc-tools { margin: 12px 0; }
+.bc-tools label.btn { margin: 0; }
+.bc-prev:not(:empty) { margin-top: 10px; }
+.bc-svg { display: block; width: 100%; max-width: 230px; border-radius: 4px; }
+.bc-list { max-height: 300px; overflow-y: auto; }
+.bc-label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 240px; max-width: 100%; margin-bottom: 8px; padding: 6px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 6px; background: white; color: black; }
+.bc-label-n { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.bc-label-b { flex: 1; width: 100%; min-height: 0; }
+.bc-label-b .bc-svg { height: 100%; margin: 0 auto; }
+.bc-label-p { font-size: 13px; font-weight: 700; line-height: 1.1; }
+.bc-cam { position: relative; aspect-ratio: 4/3; overflow: hidden; border: 3px solid var(--border-strong); border-radius: var(--radius-lg); background: black; }
+.bc-cam video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bc-cam.ok { animation: bc-ok 0.7s; }
+.bc-cam.bad { animation: bc-bad 0.7s; }
+@keyframes bc-ok { from { border-color: var(--success); } }
+@keyframes bc-bad { from { border-color: var(--danger-ink); } }
+.bc-aim { position: absolute; inset: 24% 8%; border: 2px solid rgba(255,255,255,0.85); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0,0,0,0.28); }
+.bc-cam-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.72); color: white; font-size: 14px; text-align: center; }
+.bc-out { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 14px; }
+.bc-out:empty { display: none; }
+.bc-out:not(:empty) { padding: 10px 12px; border-radius: var(--radius); }
+.bc-out.ok { background: var(--success-bg); color: var(--green-dark); }
+.bc-out.bad { background: var(--danger-bg); color: var(--danger-ink); }
 @media (max-width: 1100px) { .pos-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
 @media (max-width: 900px) {
   .pos-layout { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
@@ -1645,7 +1672,7 @@ button.pos-dl:hover span { color: var(--brand-ink); }
 </style>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 7H6"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/></symbol><symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4A1 1 0 0 0 17.5 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol><symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M7 8h10"/><path d="M7 12h6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol><symbol id="i-unit" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 22V10h12v12"/><path d="M6 14h12"/><path d="M6 18h12"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol><symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></symbol><symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol><symbol id="i-trending" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-barcode" viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M16 5v14M21 5v14"/><path d="M13.5 5v14M18.5 5v14" stroke-width="1"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M12 8v8M17 8v8"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 7H6"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/></symbol><symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4A1 1 0 0 0 17.5 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol><symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M7 8h10"/><path d="M7 12h6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol><symbol id="i-unit" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 22V10h12v12"/><path d="M6 14h12"/><path d="M6 18h12"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol><symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></symbol><symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol><symbol id="i-trending" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol></svg>
 
 <!-- ============================================================
      LOGIN SCREEN
@@ -2457,6 +2484,13 @@ button.pos-dl:hover span { color: var(--brand-ink); }
     <div class="modal-header"><span class="modal-title" id="pos-modal-title"></span><button class="modal-close" aria-label="Close" onclick="closeModal('modal-pos')"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="modal-body" id="pos-modal-body"></div>
     <div class="modal-footer" id="pos-modal-footer"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-pos-scan" style="z-index:1150;">
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="pos-scan-title">
+    <div class="modal-header"><span class="modal-title" id="pos-scan-title"></span><button class="modal-close" aria-label="Close" onclick="posScanClose()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="modal-body" id="pos-scan-body"></div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="posScanClose()">Done</button></div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-pos-mgr" style="z-index:1100;">
@@ -7079,6 +7113,7 @@ const RELEASE_NOTES = [
     'New Sales Register: sell locks, boxes and other merchandise, scan barcodes, split payments, hold sales, print receipts',
     'Inventory: receive, count and adjust stock, with a full history, low stock alerts and a reorder list',
     'Merchandise can be added to a move-in or rent payment, or charged to a customer account apart from rent',
+    'Barcodes: create them for your products, print labels, and scan with a phone, tablet or laptop camera',
     'Returns, refunds and voids, suppliers, merchandise sales tax, 23 retail reports, and staff permissions',
     'New Profit and Loss, Daily Payment Summary, and Assets and Liabilities reports'
   ] },
@@ -10862,7 +10897,7 @@ async function posSaveProductTx(t, d, all) {
     do { sku = POS.sku_prefix + String(++n).padStart(5, '0'); } while (others.some(p => same(p.sku, sku)));
     await t.put('settings', { key: 'pos_sku_seq', value: n });
   }
-  const ds = others.find(p => same(p.sku, sku)), db2 = others.find(p => same(p.barcode, barcode));
+  const ds = others.find(p => same(p.sku, sku)), db2 = others.find(p => posCodeKey(p.barcode) && posCodeKey(p.barcode) === posCodeKey(barcode));
   if (ds) throw new Error(`SKU ${sku} is already used by ${ds.name}.`);
   if (db2) throw new Error(`Barcode ${barcode} is already used by ${db2.name}.`);
   const pick = {}; ['description', 'image', 'category_id', 'supplier_id', 'location', 'notes', 'tax_mode'].forEach(k => { pick[k] = d[k] || ''; });
@@ -11414,7 +11449,7 @@ function posRenderRegister(body) {
       <div class="card pos-find">
         <div class="pos-find-row">
           <div class="search-bar-wrap"><span class="search-icon">${posIc('i-search')}</span><input type="search" class="search-bar" id="pos-search" autocomplete="off" spellcheck="false" aria-label="Search products or scan a barcode" placeholder="Search products or scan a barcode" value="${pe(posQ)}" oninput="posQ=this.value;posRenderGrid()" onkeydown="if(event.key==='Enter'){event.preventDefault();posScanEnter(this.value)}"></div>
-          ${posCan('add_products') ? posBtn('Quick Add Item', 'posQuickAdd()', 'btn-secondary', 'i-plus') : ''}
+          ${posBtn('Scan', 'posScanRegister()', 'btn-secondary', 'i-scan')}${posCan('add_products') ? posBtn('Quick Add Item', 'posQuickAdd()', 'btn-secondary', 'i-plus') : ''}
         </div>
         <div class="filter-bar" style="margin:0;"><span class="filter-chip${posCat === '' ? ' active' : ''}" onclick="posSetCat('')">All</span><span class="filter-chip${posCat === 'top' ? ' active' : ''}" onclick="posSetCat('top')">Frequently Sold</span>${cats.map(c => `<span class="filter-chip${posCat === c.category_id ? ' active' : ''}" onclick="posSetCat('${c.category_id}')">${pe(c.name)}</span>`).join('')}</div>
       </div>
@@ -11453,7 +11488,7 @@ function posAdd(id, qty) {
 // A scanner types the code and presses Enter, like a keyboard
 function posScanEnter(v) {
   const q = v.trim(); if (!q) return; const lc = q.toLowerCase(), live = PD.products.filter(p => p.active !== false);
-  const hit = live.find(p => p.barcode && p.barcode.toLowerCase() === lc) || live.find(p => p.sku && p.sku.toLowerCase() === lc);
+  const hit = posFindCode(q, live);
   const some = hit ? [hit] : live.filter(p => posMatches(p, lc));
   if (some.length === 1) { posAdd(some[0].product_id); posQ = ''; const el = document.getElementById('pos-search'); if (el) { el.value = ''; el.focus(); } posRenderGrid(); }
   else if (!some.length) { toast(`No product has the code ${q}.`, 'error'); if (posCan('add_products')) posQuickAdd('', /^\d{6,}$/.test(q) ? q : ''); }
@@ -11642,7 +11677,7 @@ function posRenderProducts(body) {
     { k: 'status', t: 'Status', v: p => posStatus(p).label, h: p => `<span class="badge ${posStatus(p).cls}">${posStatus(p).label}</span>` },
     { k: 'act', t: '', act: 1, v: () => '', h: p => `<div class="pos-acts">${p.track !== false && p.active !== false && (posCan('receive_stock') || posCan('adjust_stock')) ? posBtn('Stock', `posStockForm('${p.product_id}')`, 'btn-xs btn-secondary') : ''}${posBtn(posCan('edit_products') ? 'Edit' : 'View', `posProductForm('${p.product_id}')`, 'btn-xs btn-secondary')}${posBtn('More', `posProductMore('${p.product_id}')`, 'btn-xs btn-ghost')}</div>` }];
   body.innerHTML = `<div class="stat-strip pos-strip"><div><span>Products</span><strong>${PD.products.filter(p => p.active !== false).length}</strong></div><div><span>Low stock</span><strong>${inv.low.length}</strong></div><div><span>Out of stock</span><strong>${inv.out.length}</strong></div>${costs ? `<div><span>Inventory value</span><strong>${pm(inv.value)}</strong></div>` : ''}<div><span>Retail value</span><strong>${pm(inv.retail)}</strong></div></div>
-  <div class="pos-actions">${posCan('add_products') ? posBtn('Add Product', 'posProductForm()', 'btn-primary btn-lg', 'i-plus') : ''}${posCan('receive_stock') ? posBtn('Receive Inventory', 'posReceiveForm()', 'btn-secondary', 'i-truck') : ''}${posCan('adjust_stock') ? posBtn('Physical Count', 'posCountForm()', 'btn-secondary', 'i-clipboard') : ''}${posBtn('Reorder List', 'posReorderList()', 'btn-secondary', 'i-cart')}${posCan('add_products') ? posBtn('Starter Products', 'posStarter()', 'btn-secondary', 'i-package') + posBtn('Import CSV', 'posImportForm()', 'btn-secondary', 'i-upload') : ''}${posBtn('Export CSV', 'posExportProducts()', 'btn-secondary', 'i-download')}</div>
+  <div class="pos-actions">${posCan('add_products') ? posBtn('Add Product', 'posProductForm()', 'btn-primary btn-lg', 'i-plus') : ''}${posCan('receive_stock') ? posBtn('Receive Inventory', 'posReceiveForm()', 'btn-secondary', 'i-truck') : ''}${posCan('adjust_stock') ? posBtn('Physical Count', 'posCountForm()', 'btn-secondary', 'i-clipboard') : ''}${posBtn('Scan to Find', 'posScanLookup()', 'btn-secondary', 'i-scan')}${posBtn('Barcode Labels', 'posLabelForm()', 'btn-secondary', 'i-barcode')}${posBtn('Reorder List', 'posReorderList()', 'btn-secondary', 'i-cart')}${posCan('add_products') ? posBtn('Starter Products', 'posStarter()', 'btn-secondary', 'i-package') + posBtn('Import CSV', 'posImportForm()', 'btn-secondary', 'i-upload') : ''}${posBtn('Export CSV', 'posExportProducts()', 'btn-secondary', 'i-download')}</div>
   <div class="card"><div class="card-header"><span class="card-title">Products</span><select class="form-control" style="width:auto;max-width:220px;" aria-label="Category" onchange="posProdCat=this.value;posRender()">${posOpt('', 'All categories', posProdCat)}${posCatOptions(posProdCat)}</select></div>
     <div class="filter-bar" style="padding:12px 16px 0;margin:0;">${POS_PROD_FILTERS.map(([k, l]) => `<span class="filter-chip${posProdFilter === k ? ' active' : ''}" onclick="posProdFilter='${k}';posRender()">${l}</span>`).join('')}</div>
     ${posTable('products', cols, list, { sort: 'name', search: 'Search name, SKU, barcode, supplier…', find: p => [p.sku, p.barcode, posSupplier(p.supplier_id)?.name, posCategory(p.category_id)?.name, p.location].join(' '), empty: posEmpty('i-package', PD.products.length ? 'No products here' : 'No products yet', PD.products.length ? 'Try another filter.' : 'Add a product, import a CSV, or start from the starter list.') })}</div>`;
@@ -11651,7 +11686,7 @@ function posCatOptions(sel) { return PD.categories.filter(c => c.active || c.cat
 function posSupOptions(sel) { return posOpt('', 'No supplier', sel) + PD.suppliers.filter(s => s.active !== false || s.supplier_id === sel).sort((a, b) => a.name.localeCompare(b.name)).map(s => posOpt(s.supplier_id, s.name, sel)).join(''); }
 function posProductMore(id) {
   const p = posProduct(id), b = (l, f, i) => posBtn(l, f, 'btn-secondary pos-wide', i);
-  posModal({ title: p.name, size: 'sm', body: `<div class="pos-menu">${posCan('add_products') ? b('Duplicate', `posProductForm('${id}',true)`, 'i-copy') : ''}${p.track !== false ? b('Stock history', `posStockHistory('${id}')`, 'i-clock') : ''}${posCan('archive_products') ? (p.active === false ? b('Restore product', `posDo(async()=>{await posArchiveProduct('${id}',true);closeModal('modal-pos');toast('Product restored.')},this)`, 'i-undo') : b('Archive product', `posDo(async()=>{await posArchiveProduct('${id}',false);closeModal('modal-pos');toast('Product archived. Its sales history is kept.')},this)`, 'i-folder')) : ''}</div>` });
+  posModal({ title: p.name, size: 'sm', body: `<div class="pos-menu">${b('Print barcode labels', `posLabelForm(['${id}'])`, 'i-barcode')}${posCan('add_products') ? b('Duplicate', `posProductForm('${id}',true)`, 'i-copy') : ''}${p.track !== false ? b('Stock history', `posStockHistory('${id}')`, 'i-clock') : ''}${posCan('archive_products') ? (p.active === false ? b('Restore product', `posDo(async()=>{await posArchiveProduct('${id}',true);closeModal('modal-pos');toast('Product restored.')},this)`, 'i-undo') : b('Archive product', `posDo(async()=>{await posArchiveProduct('${id}',false);closeModal('modal-pos');toast('Product archived. Its sales history is kept.')},this)`, 'i-folder')) : ''}</div>` });
 }
 
 // ---- add / edit ----
@@ -11676,7 +11711,7 @@ function posProductForm(id, dup, preset) {
       <div class="form-row">${posField('pf-reorder', 'Reorder quantity', p.reorder_qty || '', { num: 1, attr: 'placeholder="How many to order"' })}${posField('pf-loc', 'Where it is kept', p.location || '', { attr: 'placeholder="Shelf A2"' })}</div>
       ${posCheck('pf-neg', 'Allow selling below zero', p.allow_negative, POS.neg_allowed ? '' : 'Only works when negative inventory is also turned on in Sales Register settings.')}</div>
     <h4 class="pos-h">Details</h4>
-    <div class="form-row">${posField('pf-sku', 'SKU', p.sku || '', { hint: POS.sku_auto ? 'Leave blank to create one.' : '' })}${posField('pf-bar', 'Barcode', p.barcode || '', { hint: 'Click here and scan the item.', attr: `onkeydown="if(event.key==='Enter')event.preventDefault()"` })}</div>
+    <div class="form-row">${posField('pf-sku', 'SKU', p.sku || '', { hint: POS.sku_auto ? 'Leave blank to create one.' : '' })}${posCodeField('pf-bar', p.barcode || '')}</div>
     <div class="form-group"><label for="pf-desc">Description</label><textarea class="form-control" id="pf-desc" rows="2">${pe(p.description)}</textarea></div>
     <div class="form-row"><div>${posCheck('pf-taxable', 'Charge sales tax', p.taxable !== false, POS.tax.on ? '' : 'Merchandise sales tax is off in Settings.')}</div><div class="form-group"><label for="pf-taxmode">Tax rate</label><select class="form-control" id="pf-taxmode" onchange="document.getElementById('pf-ownrate').style.display=this.value==='own'?'':'none'">${posOpt('', `Default rate (${posDefaultRate()}%)`, p.tax_mode)}${rates}${posOpt('own', 'Its own rate', p.tax_mode)}</select><input type="text" inputmode="decimal" class="form-control" id="pf-ownrate" aria-label="Its own tax rate" placeholder="Rate %" value="${p.tax_mode === 'own' ? p.tax_rate : ''}" style="margin-top:8px;${p.tax_mode === 'own' ? '' : 'display:none;'}"></div></div>
     <div class="form-group"><label for="pf-notes">Internal notes</label><textarea class="form-control" id="pf-notes" rows="2" placeholder="Only staff see this">${pe(p.notes)}</textarea></div>
@@ -11726,7 +11761,7 @@ function posProductSave(btn, more) {
 }
 // Short form at the register: name, price and stock, then straight into the cart
 function posQuickAdd(name, barcode) {
-  posModal({ title: 'Quick Add Item', size: 'sm', body: `${posField('qa-name', 'Item name *', (name || '').trim())}<div class="form-row">${posField('qa-price', 'Selling price *', '', { money: 1 })}${posField('qa-cost', 'Purchase cost', '', { money: 1 })}</div><div class="form-row"><div class="form-group"><label for="qa-cat">Category</label><select class="form-control" id="qa-cat">${posOpt('', 'Choose a category', '')}${posCatOptions('')}</select></div>${posField('qa-qty', 'Quantity in stock', '', { num: 1, attr: 'placeholder="0"', hint: 'Include the one you are selling.' })}</div>${posField('qa-bar', 'Barcode', barcode || '')}${posCheck('qa-track', 'Track inventory', true)}${posCheck('qa-tax', 'Charge sales tax', true)}`,
+  posModal({ title: 'Quick Add Item', size: 'sm', body: `${posField('qa-name', 'Item name *', (name || '').trim())}<div class="form-row">${posField('qa-price', 'Selling price *', '', { money: 1 })}${posField('qa-cost', 'Purchase cost', '', { money: 1 })}</div><div class="form-row"><div class="form-group"><label for="qa-cat">Category</label><select class="form-control" id="qa-cat">${posOpt('', 'Choose a category', '')}${posCatOptions('')}</select></div>${posField('qa-qty', 'Quantity in stock', '', { num: 1, attr: 'placeholder="0"', hint: 'Include the one you are selling.' })}</div>${posCodeField('qa-bar', barcode || '')}${posCheck('qa-track', 'Track inventory', true)}${posCheck('qa-tax', 'Charge sales tax', true)}`,
     footer: posBtn('Cancel', "closeModal('modal-pos')", 'btn-ghost') + posBtn('Save & Add to Cart', 'posQuickSave(this)', 'btn-primary') });
   setTimeout(() => document.getElementById(name ? 'qa-price' : 'qa-name')?.focus(), 60);
 }
@@ -11779,12 +11814,12 @@ function posStockSave(id, type, btn) {
 let posRecv = [];
 function posReceiveForm(ids) {
   posRecv = (ids || []).map(id => ({ id, qty: '', cost: null }));
-  posModal({ title: 'Receive Inventory', size: 'lg', body: `<div class="form-row">${POS.suppliers ? `<div class="form-group"><label for="rv-sup">Supplier</label><select class="form-control" id="rv-sup">${posSupOptions('')}</select></div>` : ''}${posField('rv-ref', 'Invoice or PO number', '')}</div><div class="form-group"><label for="rv-q">Add a product</label><input type="search" class="form-control" id="rv-q" autocomplete="off" placeholder="Search or scan a barcode" oninput="posRecvSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();posRecvEnter(this)}"><div class="pos-results" id="rv-res"></div></div><div id="rv-list"></div>`, footer: posBtn('Cancel', "closeModal('modal-pos')", 'btn-ghost') + posBtn('Receive', 'posRecvSave(this)', 'btn-primary') });
+  posModal({ title: 'Receive Inventory', size: 'lg', body: `<div class="form-row">${POS.suppliers ? `<div class="form-group"><label for="rv-sup">Supplier</label><select class="form-control" id="rv-sup">${posSupOptions('')}</select></div>` : ''}${posField('rv-ref', 'Invoice or PO number', '')}</div><div class="form-group"><label for="rv-q">Add a product</label><div class="bc-in"><input type="search" class="form-control" id="rv-q" autocomplete="off" placeholder="Search or scan a barcode" oninput="posRecvSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();posRecvEnter(this)}">${posBtn('Scan', 'posScanReceive()', 'btn-secondary', 'i-scan')}</div><div class="pos-results" id="rv-res"></div></div><div id="rv-list"></div>`, footer: posBtn('Cancel', "closeModal('modal-pos')", 'btn-ghost') + posBtn('Receive', 'posRecvSave(this)', 'btn-primary') });
   posRecvDraw(); setTimeout(() => document.getElementById('rv-q')?.focus(), 60);
 }
 const posRecvFind = q => PD.products.filter(p => p.active !== false && p.track !== false && posMatches(p, q.trim().toLowerCase()));
 function posRecvSearch(q) { document.getElementById('rv-res').innerHTML = q.trim() ? posRecvFind(q).slice(0, 8).map(p => `<button type="button" onclick="posRecvAdd('${p.product_id}')"><strong>${pe(p.name)}</strong><span class="muted">${p.qty} in stock</span></button>`).join('') : ''; }
-function posRecvEnter(el) { const q = el.value.trim().toLowerCase(), l = posRecvFind(q), hit = l.find(p => (p.barcode || '').toLowerCase() === q || (p.sku || '').toLowerCase() === q) || (l.length === 1 ? l[0] : null); if (hit) posRecvAdd(hit.product_id, 1); else toast(l.length ? 'Choose one from the list.' : 'No product found.', 'error'); }
+function posRecvEnter(el) { const q = el.value.trim().toLowerCase(), l = posRecvFind(q), hit = posFindCode(q, PD.products.filter(p => p.active !== false && p.track !== false)) || (l.length === 1 ? l[0] : null); if (hit) posRecvAdd(hit.product_id, 1); else toast(l.length ? 'Choose one from the list.' : 'No product found.', 'error'); }
 function posRecvAdd(id, scan) { const x = posRecv.find(r => r.id === id); if (x) x.qty = String((posInt(x.qty) || 0) + (scan ? 1 : 0)); else posRecv.push({ id, qty: scan ? '1' : '', cost: null }); const q = document.getElementById('rv-q'); q.value = ''; posRecvSearch(''); posRecvDraw(); q.focus(); }
 function posRecvDraw() {
   const costs = posCan('view_costs');
@@ -11800,7 +11835,7 @@ function posRecvSave(btn) {
 }
 function posCountForm(cat) {
   const list = PD.products.filter(p => p.active !== false && p.track !== false && (!cat || p.category_id === cat)).sort((a, b) => a.name.localeCompare(b.name));
-  posModal({ title: 'Physical Inventory Count', size: 'lg', body: `<p class="muted" style="margin-bottom:12px;">Type what you counted. Blank items are left alone. Differences are saved in each product’s history.</p><div class="form-group"><label for="cn-cat">Category</label><select class="form-control" id="cn-cat" onchange="posCountForm(this.value)">${posOpt('', 'All categories', cat)}${posCatOptions(cat)}</select></div><div class="table-wrap"><table><thead><tr><th>Product</th><th class="num">System</th><th class="num">Counted</th><th class="num">Difference</th></tr></thead><tbody>${list.map((p, i) => `<tr><td data-label="Product"><strong>${pe(p.name)}</strong><div class="muted" style="font-size:12px;">${pe([p.sku, p.location].filter(Boolean).join(' · '))}</div></td><td class="num" data-label="System">${p.qty}</td><td class="num" data-label="Counted"><input type="text" inputmode="numeric" class="form-control pos-mini" data-count="${p.product_id}" data-was="${p.qty}" aria-label="Counted ${pe(p.name)}" oninput="const n=posInt(this.value,NaN),d=n-${p.qty};document.getElementById('cn-d-${i}').textContent=this.value.trim()===''||isNaN(d)?'':(d>0?'+':'')+d"></td><td class="num" data-label="Difference" id="cn-d-${i}"></td></tr>`).join('') || '<tr><td colspan="4">No tracked products.</td></tr>'}</tbody></table></div>${posField('cn-notes', 'Notes (optional)', '')}`,
+  posModal({ title: 'Physical Inventory Count', size: 'lg', body: `<p class="muted" style="margin-bottom:12px;">Type what you counted. Blank items are left alone. Differences are saved in each product’s history.</p><div class="form-group"><label for="cn-cat">Category</label><select class="form-control" id="cn-cat" onchange="posCountForm(this.value)">${posOpt('', 'All categories', cat)}${posCatOptions(cat)}</select></div><div class="form-group"><label for="cn-q">Count by scanning</label><div class="bc-in"><input type="text" class="form-control" id="cn-q" autocomplete="off" placeholder="Scan each item to add 1" onkeydown="if(event.key==='Enter'){event.preventDefault();posCountEnter(this)}">${posBtn('Scan', "posScanOpen({title:'Scan to Count',on:posCountCode})", 'btn-secondary', 'i-scan')}</div></div><div class="table-wrap"><table><thead><tr><th>Product</th><th class="num">System</th><th class="num">Counted</th><th class="num">Difference</th></tr></thead><tbody>${list.map((p, i) => `<tr><td data-label="Product"><strong>${pe(p.name)}</strong><div class="muted" style="font-size:12px;">${pe([p.sku, p.location].filter(Boolean).join(' · '))}</div></td><td class="num" data-label="System">${p.qty}</td><td class="num" data-label="Counted"><input type="text" inputmode="numeric" class="form-control pos-mini" data-count="${p.product_id}" data-was="${p.qty}" aria-label="Counted ${pe(p.name)}" oninput="const n=posInt(this.value,NaN),d=n-${p.qty};document.getElementById('cn-d-${i}').textContent=this.value.trim()===''||isNaN(d)?'':(d>0?'+':'')+d"></td><td class="num" data-label="Difference" id="cn-d-${i}"></td></tr>`).join('') || '<tr><td colspan="4">No tracked products.</td></tr>'}</tbody></table></div>${posField('cn-notes', 'Notes (optional)', '')}`,
     footer: posBtn('Cancel', "closeModal('modal-pos')", 'btn-ghost') + posBtn('Save Count', 'posCountSave(this)', 'btn-primary') });
 }
 function posCountSave(btn) {
@@ -11867,10 +11902,10 @@ function posImportShow(text) {
   const money = v => /^\$?-?[\d,]*\.?\d*$/.test(v) && /\d/.test(v) ? toCents(v.replace(/[$,]/g, '')) : NaN;
   rows.slice(1).forEach((r, i) => {
     const g = k => at[k] < 0 ? '' : (r[at[k]] || '').trim().replace(/^'(?=[=+\-@])/, ''), errs = [], sku = g('sku'), bar = g('barcode'), eq = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
-    const old = PD.products.find(p => eq(p.sku, sku)) || PD.products.find(p => eq(p.barcode, bar)), price = money(g('price')), cost = g('cost') ? money(g('cost')) : old?.cost_cents || 0, qty = posInt(g('qty'));
+    const old = PD.products.find(p => eq(p.sku, sku)) || PD.products.find(p => eq(posCodeKey(p.barcode), posCodeKey(bar))), price = money(g('price')), cost = g('cost') ? money(g('cost')) : old?.cost_cents || 0, qty = posInt(g('qty'));
     if (!g('name')) errs.push('no name'); if (!(price >= 0)) errs.push('price is not valid'); if (!(cost >= 0)) errs.push('cost is not valid'); if (!old && !(qty >= 0)) errs.push('quantity must be a whole number');
     for (const k of ['low_at', 'reorder_qty']) if (!(posInt(g(k)) >= 0)) errs.push(`${k === 'low_at' ? 'low stock alert' : 'reorder quantity'} must be a whole number`);
-    for (const c of [sku && 's:' + sku.toLowerCase(), bar && 'b:' + bar.toLowerCase()].filter(Boolean)) { if (seen[c]) errs.push('SKU or barcode is repeated in this file'); seen[c] = 1; }
+    for (const c of [sku && 's:' + sku.toLowerCase(), bar && 'b:' + posCodeKey(bar)].filter(Boolean)) { if (seen[c]) errs.push('SKU or barcode is repeated in this file'); seen[c] = 1; }
     const cat = PD.categories.find(c => eq(c.name, g('category'))); if (g('category') && !cat) newCats.add(g('category'));
     const keep = (k, cur) => at[k] < 0 ? cur : g(k);
     list.push({ row: i + 2, errs, old, catName: g('category'), d: { ...(old || {}), product_id: old?.product_id, name: g('name'), sku: sku || old?.sku || '', barcode: bar || old?.barcode || '', category_id: cat?.category_id || old?.category_id || '', supplier_id: PD.suppliers.find(s => eq(s.name, g('supplier')))?.supplier_id || old?.supplier_id || '', cost_cents: cost, price_cents: price, opening_qty: old ? 0 : qty,
@@ -12304,7 +12339,7 @@ function posMiniDraw(k) {
   const el = document.getElementById('pmini-' + k); if (!el) return;
   if (!posMiniOn() || !PD.products.some(p => p.active !== false)) { el.innerHTML = ''; posMiniTotal(k); return; }
   const c = posMiniCart(k), pr = posMiniPrice(k);
-  el.innerHTML = `<fieldset class="pos-mini-box"><legend>${posIc('i-cart')}Merchandise</legend><input type="search" class="form-control" id="pmini-q-${k}" autocomplete="off" aria-label="Add merchandise" placeholder="Add a lock, boxes… or scan a barcode" oninput="posMiniSearch('${k}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();posMiniEnter('${k}',this.value)}"><div class="pos-results" id="pmini-r-${k}"></div>
+  el.innerHTML = `<fieldset class="pos-mini-box"><legend>${posIc('i-cart')}Merchandise</legend><div class="bc-in"><input type="search" class="form-control" id="pmini-q-${k}" autocomplete="off" aria-label="Add merchandise" placeholder="Add a lock, boxes… or scan a barcode" oninput="posMiniSearch('${k}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();posMiniEnter('${k}',this.value)}">${posBtn('Scan', `posScanMini('${k}')`, 'btn-secondary', 'i-scan')}</div><div class="pos-results" id="pmini-r-${k}"></div>
     ${pr.lines.map((l, i) => `<div class="pos-line"><div class="pos-line-main"><div class="pos-line-name">${pe(l.name)}</div><div class="muted" style="font-size:12px;">${pm(l.unit_price_cents)} each${l.discount_cents ? ` · ${pm(-l.discount_cents)} discount` : ''}</div></div><div class="pos-qty"><button type="button" aria-label="One less ${pe(l.name)}" onclick="posMiniQty('${k}',${i},-1)">−</button><span class="pos-qty-n">${c.lines[i].qty}</span><button type="button" aria-label="One more ${pe(l.name)}" onclick="posMiniQty('${k}',${i},1)">+</button></div><div class="pos-line-amt">${pm(l.gross_cents - l.discount_cents)}</div><button type="button" class="pos-x" aria-label="Remove ${pe(l.name)}" onclick="posMiniQty('${k}',${i},0)">${posIc('i-trash')}</button></div>`).join('')}
     ${pr.lines.length ? `<div class="pos-tot-row"><span>Merchandise${pr.tax ? `, with ${pm(pr.tax)} sales tax` : pr.exempt ? ', tax exempt' : ''}</span><strong>${pm(pr.total)}</strong></div>` : ''}</fieldset>`;
   posMiniTotal(k);
@@ -12313,7 +12348,7 @@ function posMiniSearch(k, q) {
   const n = q.trim().toLowerCase(), sold = posSoldCounts(), l = n ? PD.products.filter(p => p.active !== false && posMatches(p, n)).sort((a, b) => (sold[b.product_id] || 0) - (sold[a.product_id] || 0)).slice(0, 6) : [];
   document.getElementById('pmini-r-' + k).innerHTML = l.map(p => { const s = posStatus(p), no = s.id === 'out' && !posNegOk(p); return `<button type="button" ${no ? 'disabled' : ''} onclick="posMiniAdd('${k}','${p.product_id}')"><strong>${pe(p.name)}</strong><span class="muted">${pm(p.price_cents)} · ${p.track === false ? 'available' : no ? 'out of stock' : p.qty + ' in stock'}</span></button>`; }).join('') || (n ? '<div class="muted" style="padding:10px;">No product found.</div>' : '');
 }
-function posMiniEnter(k, v) { const q = v.trim().toLowerCase(); if (!q) return; const live = PD.products.filter(p => p.active !== false), l = live.filter(p => posMatches(p, q)), hit = live.find(p => (p.barcode || '').toLowerCase() === q || (p.sku || '').toLowerCase() === q) || (l.length === 1 ? l[0] : null); if (hit) posMiniAdd(k, hit.product_id); }
+function posMiniEnter(k, v) { const q = v.trim().toLowerCase(); if (!q) return; const live = PD.products.filter(p => p.active !== false), l = live.filter(p => posMatches(p, q)), hit = posFindCode(q, live) || (l.length === 1 ? l[0] : null); if (hit) posMiniAdd(k, hit.product_id); }
 function posMiniAdd(k, id) {
   const c = posMiniCart(k), p = posProduct(id), have = c.lines.filter(x => x.product_id === id).reduce((s, x) => s + x.qty, 0);
   if (p.track !== false && !posNegOk(p) && have + 1 > (p.qty || 0)) { toast(`Only ${Math.max(0, p.qty || 0)} of ${p.name} in stock.`, 'error'); return; }
@@ -12461,6 +12496,336 @@ function posReadPerms() { const o = {}; document.querySelectorAll('#um-pos-perms
 
 // Another window may have sold something: reload when this one is looked at again
 document.addEventListener('visibilitychange', () => { if (!document.hidden && db && currentUser && currentPage === 'sales' && !document.querySelector('.modal-overlay.open') && !document.activeElement?.closest?.('#page-sales input, #page-sales select')) loadSalesRegister().catch(() => {}); });
+// =================== BARCODES: MAKER, LABELS AND CAMERA SCANNER ========================
+// Everything runs on this device. No picture or video is saved or sent anywhere.
+
+// ---- finding a product by its code ----
+// The same UPC can be read as 12 digits or as 13 with a zero in front
+const posCodeKey = c => { const s = String(c || '').trim().toLowerCase(); return /^0\d{12}$/.test(s) ? s.slice(1) : s; };
+function posFindCode(v, list) {
+  const k = posCodeKey(v), l = list || PD.products.filter(p => p.active !== false); if (!k) return null;
+  return l.find(p => posCodeKey(p.barcode) === k) || l.find(p => p.sku && p.sku.toLowerCase() === String(v).trim().toLowerCase()) || null;
+}
+
+// ---- drawing bars ----
+// Each symbol becomes a string of modules: 1 is a bar, 0 is a space
+const BC_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+const BC_R = BC_L.map(s => s.replace(/./g, c => c === '1' ? '0' : '1')), BC_G = BC_R.map(s => [...s].reverse().join(''));
+const BC_PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+const BC_128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+// Check digit of a UPC or EAN body (all digits but the last)
+function bcCheck(body) { let s = 0; for (let i = 0; i < body.length; i++) s += +body[body.length - 1 - i] * (i % 2 ? 1 : 3); return String((10 - s % 10) % 10); }
+const bcValid = c => /^(\d{8}|\d{12,13})$/.test(c) && bcCheck(c.slice(0, -1)) === c.slice(-1);
+function bcEncode(code) {
+  const c = String(code || '').trim(); if (!c) return null;
+  if (bcValid(c) && c.length === 8) return { type: 'EAN-8', bits: '101' + [...c.slice(0, 4)].map(d => BC_L[d]).join('') + '01010' + [...c.slice(4)].map(d => BC_R[d]).join('') + '101', text: c };
+  if (bcValid(c)) {
+    const e = c.length === 12 ? '0' + c : c, par = BC_PAR[+e[0]];
+    return { type: e[0] === '0' ? 'UPC-A' : 'EAN-13', bits: '101' + [...e.slice(1, 7)].map((d, i) => (par[i] === 'L' ? BC_L : BC_G)[d]).join('') + '01010' + [...e.slice(7)].map(d => BC_R[d]).join('') + '101', text: c };
+  }
+  if (!/^[\x20-\x7e]+$/.test(c)) return null;
+  // Code 128: pairs of digits are packed together where that is shorter
+  const v = []; let set = '', i = 0;
+  while (i < c.length) {
+    const run = /^\d*/.exec(c.slice(i))[0].length, useC = set === 'C' ? run >= 2 : run >= 4 && (run % 2 === 0 || set === '') || (run >= 2 && run === c.length && run % 2 === 0);
+    const want = useC ? 'C' : 'B';
+    if (want !== set) { v.push(set === '' ? (want === 'C' ? 105 : 104) : (want === 'C' ? 99 : 100)); set = want; }
+    if (want === 'C') { v.push(+c.substr(i, 2)); i += 2; } else { v.push(c.charCodeAt(i) - 32); i++; }
+  }
+  v.push(v.reduce((s, x, j) => s + x * Math.max(1, j), 0) % 103, 106);
+  return { type: 'Code 128', bits: v.map(x => [...BC_128[x]].map((n, j) => (j % 2 ? '0' : '1').repeat(+n)).join('')).join(''), text: c };
+}
+const bcBars = bits => { const out = []; for (const m of bits.matchAll(/1+/g)) out.push([m.index, m[0].length]); return out; };
+function bcSvg(code, h) {
+  const b = bcEncode(code); if (!b) return ''; const q = 10, W = b.bits.length + 2 * q, H = h || 46;
+  return `<svg class="bc-svg" viewBox="0 0 ${W} ${H + 13}" role="img" aria-label="Barcode ${pe(b.text)}"><rect width="${W}" height="${H + 13}" fill="white"/><g fill="black" shape-rendering="crispEdges">${bcBars(b.bits).map(([x, w]) => `<rect x="${x + q}" y="4" width="${w}" height="${H - 4}"/>`).join('')}</g><text x="${W / 2}" y="${H + 10}" text-anchor="middle" font-size="10" font-family="monospace" fill="black">${pe(b.text)}</text></svg>`;
+}
+// Numbers starting with 20 are set aside for use inside a store, so they never clash with a maker's own barcode
+function bcNew(used) {
+  const has = new Set((used || PD.products).map(p => posCodeKey(p.barcode)));
+  for (;;) { const r = crypto.getRandomValues(new Uint32Array(2)), body = '20' + String(r[0] % 1e5).padStart(5, '0') + String(r[1] % 1e5).padStart(5, '0'), c = body + bcCheck(body); if (!has.has(c)) return c; }
+}
+// Gives a barcode to products that have none. Existing barcodes are never changed.
+async function posMakeBarcodes(ids) {
+  posRequire('edit_products');
+  const n = await txRun(['pos_products', 'activity_log'], async t => {
+    const all = await t.getAll('pos_products'); let k = 0;
+    for (const id of ids) { const p = all.find(x => x.product_id === id); if (!p || p.barcode) continue; p.barcode = bcNew(all); p.updated_at = Date.now(); await t.put('pos_products', p); k++; await posLog(t, null, `Barcode created: ${p.name}`, p.barcode, 'i-barcode', 'navy'); }
+    return k;
+  });
+  await posAfterChange(); return n;
+}
+
+// ---- barcode box used in product forms ----
+function posCodeField(id, val) {
+  return `<div class="form-group"><label for="${id}">Barcode</label><input type="text" class="form-control" id="${id}" value="${pe(val)}" autocomplete="off" spellcheck="false" maxlength="48" oninput="posCodeShow('${id}')" onkeydown="if(event.key==='Enter')event.preventDefault()"><div class="bc-btns">${posBtn('Scan', `posScanInto('${id}')`, 'btn-xs btn-secondary', 'i-scan')}${posBtn('Create', `posCodeMake('${id}')`, 'btn-xs btn-secondary', 'i-barcode')}</div><div class="bc-prev" id="${id}-prev">${val ? bcSvg(val, 34) : ''}</div></div>`;
+}
+function posCodeShow(id) { const el = document.getElementById(id + '-prev'); if (el) el.innerHTML = bcSvg(pv(id), 34); }
+function posCodeMake(id) {
+  const el = document.getElementById(id); if (!el) return;
+  if (el.value.trim()) { toast('This product already has a barcode. Clear the box first to make a new one.', 'error'); return; }
+  el.value = bcNew(); posCodeShow(id); toast('Barcode created. Save the product to keep it.');
+}
+function posScanInto(id) {
+  posScanOpen({ title: 'Scan Barcode', once: true, on: c => { const el = document.getElementById(id); if (el) { el.value = c; posCodeShow(id); } return { ok: true, msg: c }; } });
+}
+
+// ---- labels ----
+// Sizes in points (72 to an inch)
+const BC_LABELS = {
+  s30: { t: 'Sheet: 30 labels, 1 × 2⅝ in (Avery 5160)', W: 612, H: 792, w: 189, h: 72, cols: 3, rows: 10, x: 13.5, y: 36, px: 198, py: 72 },
+  s80: { t: 'Sheet: 80 small labels, ½ × 1¾ in (Avery 5167)', W: 612, H: 792, w: 126, h: 36, cols: 4, rows: 20, x: 20.25, y: 36, px: 148.5, py: 36 },
+  r21: { t: 'Label printer: 2 × 1 in', W: 144, H: 72, w: 144, h: 72, cols: 1, rows: 1, x: 0, y: 0, px: 0, py: 0, roll: 1 },
+  r22: { t: 'Label printer: 2¼ × 1¼ in', W: 162, H: 90, w: 162, h: 90, cols: 1, rows: 1, x: 0, y: 0, px: 0, py: 0, roll: 1 }
+};
+let bcList = [], bcOpt = null;
+function posLabelOpt() {
+  if (!bcOpt) { bcOpt = { size: 's30', name: true, price: true, start: 1 }; try { const o = JSON.parse(localStorage.getItem('storvanna_labels') || '{}'); if (BC_LABELS[o.size]) Object.assign(bcOpt, { size: o.size, name: o.name !== false, price: o.price !== false }); } catch (e) { /* use the defaults */ } }
+  return bcOpt;
+}
+function posLabelForm(ids) {
+  const o = posLabelOpt(); o.start = 1; bcList = (ids || []).map(id => ({ id, n: '1' }));
+  posModal({ title: 'Print Barcode Labels', size: 'lg', body: `<div class="form-group"><label for="lb-q">Add products</label><div class="bc-in"><input type="search" class="form-control" id="lb-q" autocomplete="off" placeholder="Search products" oninput="posLabelSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();const r=document.querySelector('#lb-res button');if(r)r.click()}">${posBtn('Add All', 'posLabelAll()', 'btn-secondary')}</div><div class="pos-results" id="lb-res"></div></div>
+    <div id="lb-list"></div>
+    <div class="form-row"><div class="form-group"><label for="lb-size">Label size</label><select class="form-control" id="lb-size" onchange="posLabelSet('size',this.value)">${Object.entries(BC_LABELS).map(([k, l]) => posOpt(k, l.t, o.size)).join('')}</select></div><div class="form-group" id="lb-start-g"><label for="lb-start">Start at label number</label><input type="text" inputmode="numeric" class="form-control" id="lb-start" value="1" autocomplete="off" oninput="posLabelSet('start',this.value)"><div class="form-hint">For a sheet with some labels already used. Count across, then down.</div></div></div>
+    <div class="form-row"><div>${posCheck('lb-name', 'Show product name', o.name, '', `onchange="posLabelSet('name',this.checked)"`)}</div><div>${posCheck('lb-price', 'Show price', o.price, '', `onchange="posLabelSet('price',this.checked)"`)}</div></div>
+    <div class="bc-sample" id="lb-sample"></div>`,
+    footer: posBtn('Cancel', "closeModal('modal-pos')", 'btn-ghost') + posBtn('Save PDF', 'posLabelRun(this,false)', 'btn-secondary', 'i-download') + posBtn('Print Labels', 'posLabelRun(this,true)', 'btn-primary', 'i-printer') });
+  posLabelDraw();
+}
+function posLabelSet(k, v) { bcOpt[k] = v; try { localStorage.setItem('storvanna_labels', JSON.stringify({ size: bcOpt.size, name: bcOpt.name, price: bcOpt.price })); } catch (e) { /* not remembered */ } posLabelInfo(); }
+function posLabelSearch(q) { const n = q.trim().toLowerCase(); document.getElementById('lb-res').innerHTML = n ? PD.products.filter(p => p.active !== false && posMatches(p, n)).slice(0, 8).map(p => `<button type="button" onclick="posLabelAdd('${p.product_id}')"><strong>${pe(p.name)}</strong><span class="muted">${pe(p.barcode || 'No barcode yet')}</span></button>`).join('') || '<div class="muted" style="padding:10px;">No product found.</div>' : ''; }
+function posLabelAdd(id) { if (!bcList.some(x => x.id === id)) bcList.push({ id, n: '1' }); const q = document.getElementById('lb-q'); q.value = ''; posLabelSearch(''); posLabelDraw(); q.focus(); }
+function posLabelAll() { PD.products.filter(p => p.active !== false && !bcList.some(x => x.id === p.product_id)).sort((a, b) => a.name.localeCompare(b.name)).forEach(p => bcList.push({ id: p.product_id, n: '1' })); posLabelDraw(); }
+function posLabelStock() { bcList.forEach(x => { const p = posProduct(x.id); if (p.track !== false) x.n = String(Math.max(0, p.qty || 0)); }); posLabelDraw(); }
+function posLabelDraw() {
+  document.getElementById('lb-list').innerHTML = bcList.length ? `<div class="bc-list">${bcList.map((x, i) => { const p = posProduct(x.id); return `<div class="pos-row"><div style="flex:1;min-width:120px;"><strong>${pe(p.name)}</strong><div class="muted" style="font-size:12px;">${p.barcode ? pe(p.barcode) : 'No barcode yet. One is created when you print.'}</div></div><div><label for="lb-n-${i}" style="font-size:12px;">Labels</label><input type="text" inputmode="numeric" class="form-control pos-mini" id="lb-n-${i}" value="${pe(x.n)}" oninput="bcList[${i}].n=this.value;posLabelInfo()"></div><button type="button" class="pos-x" aria-label="Remove ${pe(p.name)}" onclick="bcList.splice(${i},1);posLabelDraw()">${posIc('i-x')}</button></div>`; }).join('')}</div><button type="button" class="pos-link" style="margin:10px 0 14px;" onclick="posLabelStock()">Print one label for each item in stock</button>` : '<p class="muted" style="margin-bottom:14px;">Choose the products that need labels.</p>';
+  posLabelInfo();
+}
+function posLabelInfo() {
+  const el = document.getElementById('lb-sample'), o = bcOpt; if (!el) return; const L = BC_LABELS[o.size], total = bcList.reduce((s, x) => s + (posInt(x.n) || 0), 0), p = bcList.length ? posProduct(bcList[0].id) : null;
+  document.getElementById('lb-start-g').style.display = L.roll ? 'none' : '';
+  el.innerHTML = p ? `<div class="bc-label" style="aspect-ratio:${L.w}/${L.h};">${o.name ? `<div class="bc-label-n">${pe(p.name)}</div>` : ''}<div class="bc-label-b">${bcSvg(p.barcode || '2000000000008', o.size === 's80' ? 22 : 40)}</div>${o.price ? `<div class="bc-label-p">${pm(p.price_cents)}</div>` : ''}</div><div class="form-hint">${total} label${total === 1 ? '' : 's'}${L.roll ? '' : ` on ${Math.ceil((Math.max(1, posInt(o.start) || 1) - 1 + total) / (L.cols * L.rows)) || 0} sheet(s)`}. In the print window choose “Actual size” or 100%, so the bars line up and scan well.</div>` : '';
+}
+function bcLabelPdf(items, o) {
+  const L = BC_LABELS[o.size], per = L.cols * L.rows, pdf = new SimplePdf(); pdf.W = L.W; pdf.H = L.H;
+  items.forEach((p, n) => {
+    const at = (L.roll ? 0 : o.start - 1) + n; if (n && at % per === 0) pdf.addPage();
+    const x0 = L.x + (at % per % L.cols) * L.px, y0 = L.y + Math.floor(at % per / L.cols) * L.py, small = L.h < 50, pad = small ? 2.5 : 5, b = bcEncode(p.barcode);
+    if (!b) throw new Error(`The barcode of ${p.name} has letters that can't be printed as bars.`);
+    // On label printers each bar is a whole number of printer dots (203 dots to an inch), which keeps the edges sharp
+    let m = Math.min((L.w - 4) / (b.bits.length + 20), 1.25); if (L.roll) m = Math.floor(m / (72 / 203) + 1e-6) * (72 / 203);
+    if (m < .55) throw new Error(`The barcode of ${p.name} is too long for this label. Choose a wider label or a shorter barcode.`);
+    const ns = small ? 5.5 : 8.5, ds = small ? 5.5 : 7.5, price = o.price ? pm(p.price_cents) : '', cx = x0 + L.w / 2; let y = y0 + pad;
+    if (o.name || (small && price)) { const pw = small && price ? pdf.width(price, ns, true) + 4 : 0; if (o.name) pdf.text(small && price ? x0 + 8 : cx, y + ns * .8, p.name, { size: ns, bold: true, align: small && price ? 'left' : 'center', maxW: L.w - 16 - pw }); if (small && price) pdf.text(x0 + L.w - 8, y + ns * .8, price, { size: ns, bold: true, align: 'right' }); y += ns + 1.5; }
+    const foot = ds + 1.5 + (price && !small ? 11 : 0), h = y0 + L.h - pad - foot - y, bx = cx - b.bits.length * m / 2;
+    // Bars are drawn with four decimals so rounding never changes a bar's width
+    pdf.ops.push(`q 0 0 0 rg ${bcBars(b.bits).map(([i, w]) => `${(bx + i * m).toFixed(4)} ${(L.H - y - h).toFixed(3)} ${(w * m).toFixed(4)} ${h.toFixed(3)} re`).join(' ')} f Q`);
+    pdf.text(cx, y + h + ds, b.text, { size: ds, align: 'center', maxW: L.w - 8 }); if (price && !small) pdf.text(cx, y + h + ds + 11, price, { size: 10, bold: true, align: 'center' });
+  });
+  return pdf.output();
+}
+function posLabelRun(btn, print) {
+  // The tab opens inside the click so pop-up blockers allow it
+  const w = print ? window.open('', '_blank') : null; if (w) w.document.write('<!DOCTYPE html><title>Preparing labels</title><body style="font-family:system-ui,sans-serif;padding:40px;">Preparing the labels…</body>');
+  return posDo(async () => {
+    try {
+      const o = { ...bcOpt }, L = BC_LABELS[o.size], per = L.cols * L.rows; if (!bcList.length) throw new Error('Choose at least one product.');
+      const want = bcList.map(x => { const n = x.n.trim() === '' ? 0 : posInt(x.n, NaN); if (!(n >= 0)) throw new Error(`Enter a whole number of labels for ${posProduct(x.id).name}.`); return { id: x.id, n }; }).filter(x => x.n), total = want.reduce((s, x) => s + x.n, 0);
+      if (!total) throw new Error('Enter how many labels to print.'); if (total > 2000) throw new Error('Print 2,000 labels or fewer at a time.');
+      o.start = L.roll ? 1 : posInt(o.start, NaN); if (!(o.start >= 1 && o.start <= per)) throw new Error(`Start at a label from 1 to ${per}.`);
+      const none = want.filter(x => !posProduct(x.id).barcode).map(x => x.id);
+      if (none.length) { if (!posCan('edit_products')) throw new Error(`${posProduct(none[0]).name} has no barcode, and you don't have permission to create one.`); await posMakeBarcodes(none); }
+      const bytes = bcLabelPdf(want.flatMap(x => Array(x.n).fill(posProduct(x.id))), o), url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (w && !w.closed) w.location.href = url; else { const a = document.createElement('a'); a.href = url; a.download = `Barcode labels ${isoToday()}.pdf`; document.body.appendChild(a); a.click(); a.remove(); if (print) toast('Pop-ups are blocked, so the labels were saved as a PDF.'); }
+      setTimeout(() => URL.revokeObjectURL(url), 60000); if (document.getElementById('lb-list')) posLabelDraw();
+    } catch (e) { if (w && !w.closed) w.close(); throw e; }
+  }, btn);
+}
+
+// ---- reading bars from a picture ----
+// Works on one line of brightness values: finds where dark and light meet, then measures the widths between.
+function bcRuns(a, n) {
+  const R = Math.max(12, n >> 5), lo = new Float32Array(n), hi = new Float32Array(n);
+  // Darkest and lightest value near each point, so shadows across the label do not matter
+  const B = R, nb = Math.ceil(n / B), bl = new Float32Array(nb).fill(255), bh = new Float32Array(nb);
+  for (let i = 0; i < n; i++) { const b = (i / B) | 0; if (a[i] < bl[b]) bl[b] = a[i]; if (a[i] > bh[b]) bh[b] = a[i]; }
+  for (let i = 0; i < n; i++) { const b = (i / B) | 0; let l = bl[b], h = bh[b]; if (b) { l = Math.min(l, bl[b - 1]); h = Math.max(h, bh[b - 1]); } if (b < nb - 1) { l = Math.min(l, bl[b + 1]); h = Math.max(h, bh[b + 1]); } lo[i] = l; hi[i] = h; }
+  const e = []; let dark = false;
+  for (let i = 1; i < n; i++) {
+    const c = hi[i] - lo[i]; if (c < 24) { if (dark) { dark = false; e.push(i); } continue; }
+    const t = lo[i] + c * .5, hy = c * .06;
+    if (!dark && a[i] < t - hy) { let j = i; while (j > 1 && a[j - 1] < t) j--; const d = a[j - 1] - a[j]; e.push(j - (d > 0 ? Math.min(1, Math.max(0, (t - a[j]) / d)) : 0)); dark = true; }
+    else if (dark && a[i] > t + hy) { let j = i; while (j > 1 && a[j - 1] > t) j--; const d = a[j] - a[j - 1]; e.push(j - (d > 0 ? Math.min(1, Math.max(0, (a[j] - t) / d)) : 0)); dark = false; }
+  }
+  if (dark) e.push(n - 1); return e; // even places start a bar, odd places end it
+}
+const bcW = bits => { const o = []; for (const m of bits.matchAll(/1+|0+/g)) o.push(m[0].length); return o; };
+const BC_LW = BC_L.map(bcW), BC_GW = BC_G.map(bcW), BC_128W = BC_128.map(s => [...s].map(Number));
+// Compares one character with the known patterns. Returns the best match, or -1 if it is unclear.
+function bcMatch(r, at, k, mods, sets, max) {
+  let sum = 0; for (let i = 0; i < k; i++) sum += r[at + i]; const u = sum / mods; let best = 1e9, next = 1e9, id = -1;
+  for (let s = 0; s < sets.length; s++) { const p = sets[s]; let d = 0; for (let i = 0; i < k; i++) { const x = Math.abs(r[at + i] / u - p[i]); d += x > .9 ? 9 : x * x; } if (d < best) { next = best; best = d; id = s; } else if (d < next) next = d; }
+  return best < (max || .95) && next - best > .12 ? id : -1;
+}
+const BC_LG = [...BC_LW, ...BC_GW], BC_NEAR = (v, w, u) => Math.abs(v / u - w) < .65 + w * .1;
+function bcEan(r, i, left, right) {
+  const tryIt = (digits, runs, mods) => {
+    if (i + runs > r.length) return null; let sum = 0; for (let k = 0; k < runs; k++) sum += r[i + k]; const u = sum / mods;
+    if (left < u * 5 || (i + runs < r.length ? r[i + runs] : right) < u * 5) return null;
+    const half = digits / 2, mid = i + 3 + half * 4; for (const k of [i, i + 1, i + 2, mid, mid + 1, mid + 2, mid + 3, mid + 4, i + runs - 3, i + runs - 2, i + runs - 1]) if (!BC_NEAR(r[k], 1, u)) return null;
+    let s = '', par = ''; for (let d = 0; d < half; d++) { const m = bcMatch(r, i + 3 + d * 4, 4, 7, digits === 12 ? BC_LG : BC_LW, digits === 12 ? .95 : .6); if (m < 0) return null; s += m % 10; par += m < 10 ? 'L' : 'G'; }
+    for (let d = 0; d < half; d++) { const m = bcMatch(r, mid + 5 + d * 4, 4, 7, BC_LW, digits === 12 ? .95 : .6); if (m < 0) return null; s += m; }
+    if (digits === 12) { const f = BC_PAR.indexOf(par); if (f < 0) return null; s = f + s; }
+    return bcCheck(s.slice(0, -1)) === s.slice(-1) ? (digits === 12 && s[0] === '0' ? s.slice(1) : s) : null;
+  };
+  const f = tryIt(12, 59, 95) || tryIt(8, 43, 67); if (f) return f;
+  // UPC-E, the short code on small packages
+  if (i + 33 > r.length) return null; let sum = 0; for (let k = 0; k < 33; k++) sum += r[i + k]; const u = sum / 51; if (left < u * 7 || (i + 33 < r.length ? r[i + 33] : right) < u * 7) return null;
+  for (const k of [0, 1, 2, 27, 28, 29, 30, 31, 32]) if (!BC_NEAR(r[i + k], 1, u)) return null;
+  let s = '', par = ''; for (let d = 0; d < 6; d++) { const m = bcMatch(r, i + 3 + d * 4, 4, 7, BC_LG); if (m < 0) return null; s += m % 10; par += m < 10 ? 'L' : 'G'; }
+  const flip = par[0] === 'L' ? '1' : '0', want = flip === '1' ? par : par.replace(/./g, c => c === 'L' ? 'G' : 'L'), chk = ['LLLGGG', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'].indexOf(want); if (chk < 0) return null;
+  const l = +s[5], full = flip + (l < 3 ? s.slice(0, 2) + l + '0000' + s.slice(2, 5) : l === 3 ? s.slice(0, 3) + '00000' + s.slice(3, 5) : l === 4 ? s.slice(0, 4) + '00000' + s[4] : s.slice(0, 5) + '0000' + l);
+  return bcCheck(full) === String(chk) ? flip + s + chk : null;
+}
+function bc128(r, i, left) {
+  if (i + 25 > r.length) return null; const st = bcMatch(r, i, 6, 11, BC_128W.slice(0, 106)); if (st < 103) return null; let sum = 0; for (let k = 0; k < 6; k++) sum += r[i + k]; if (left < sum / 11 * 5) return null;
+  const v = [st]; let at = i + 6;
+  for (;;) {
+    if (at + 7 <= r.length) { let w = 0; for (let k = 0; k < 7; k++) w += r[at + k]; const u = w / 13; if (BC_128W[106].every((p, k) => BC_NEAR(r[at + k], p, u) && Math.abs(r[at + k] / u - p) < .8) && Math.abs(u / (sum / 11) - 1) < .35) break; }
+    if (at + 6 > r.length || v.length > 60) return null; const m = bcMatch(r, at, 6, 11, BC_128W.slice(0, 106)); if (m < 0 || m > 102) return null; v.push(m); at += 6;
+  }
+  if (v.length < 3) return null; const c = v.pop(); if (v.reduce((s, x, j) => s + x * Math.max(1, j), 0) % 103 !== c) return null;
+  let set = 'ABC'[st - 103], out = '', sh = false;
+  for (const x of v.slice(1)) {
+    let s = set; if (sh) { s = set === 'A' ? 'B' : 'A'; sh = false; }
+    if (s === 'C') { if (x < 100) out += String(x).padStart(2, '0'); else if (x === 100) set = 'B'; else if (x === 101) set = 'A'; }
+    else if (x < 96) out += s === 'B' || x < 64 ? String.fromCharCode(x + 32) : ''; else if (x === 98) sh = true; else if (x === 99) set = 'C'; else if (x === 100 && s === 'A') set = 'B'; else if (x === 101 && s === 'B') set = 'A';
+  }
+  return out.trim() || null;
+}
+function bcLine(a, n) {
+  const e = bcRuns(a, n); if (e.length < 26) return null; const r = []; for (let i = 1; i < e.length; i++) r.push(e[i] - e[i - 1]);
+  const go = (q, first, last) => { for (let i = 0; i + 25 <= q.length; i += 2) { const left = i ? q[i - 1] : first, c = bc128(q, i, left) || bcEan(q, i, left, last); if (c) return c; } return null; };
+  return go(r, e[0], n - 1 - e[e.length - 1]) || go(r.slice().reverse(), n - 1 - e[e.length - 1], e[0]);
+}
+// Looks along many lines at several angles. A code counts only when two or more lines agree and none disagree.
+function bcRead(img, w, h) {
+  const g = new Float32Array(w * h), d = img; for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11;
+  const votes = new Map(), buf = new Float32Array(Math.ceil(Math.hypot(w, h)) + 2);
+  for (const [deg, lines] of [[0, 15], [90, 11], [20, 7], [-20, 7], [45, 7], [-45, 7], [70, 5], [-70, 5]]) {
+    const t = deg * Math.PI / 180, cx = Math.cos(t), sy = Math.sin(t), span = Math.abs(w * sy) + Math.abs(h * cx);
+    for (let k = 0; k < lines; k++) {
+      const off = ((k + 1) / (lines + 1) - .5) * span * .92, ox = w / 2 - sy * off, oy = h / 2 + cx * off; let s0 = -1e9, s1 = 1e9;
+      if (Math.abs(cx) > 1e-6) { const p = (1 - ox) / cx, q = (w - 2.01 - ox) / cx; s0 = Math.max(s0, Math.min(p, q)); s1 = Math.min(s1, Math.max(p, q)); } else if (ox < 1 || ox > w - 2.01) continue;
+      if (Math.abs(sy) > 1e-6) { const p = (1 - oy) / sy, q = (h - 2.01 - oy) / sy; s0 = Math.max(s0, Math.min(p, q)); s1 = Math.min(s1, Math.max(p, q)); } else if (oy < 1 || oy > h - 2.01) continue;
+      const n = Math.floor(s1 - s0); if (n < 90) continue;
+      for (let i = 0; i < n; i++) { const x = ox + cx * (s0 + i), y = oy + sy * (s0 + i), xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, o = yi * w + xi; buf[i] = (g[o] * (1 - fx) + g[o + 1] * fx) * (1 - fy) + (g[o + w] * (1 - fx) + g[o + w + 1] * fx) * fy; }
+      const c = bcLine(buf, n); if (c) votes.set(c, (votes.get(c) || 0) + 1);
+    }
+    const top = [...votes].sort((a, b) => b[1] - a[1]); if (top.length && top[0][1] >= 2 && (!top[1] || top[0][1] >= top[1][1] * 3)) return { code: top[0][0], n: top[0][1] };
+  }
+  return null;
+}
+
+// ---- camera window ----
+let bcCam = null;
+const BC_FORMATS = ['upc_a', 'upc_e', 'ean_13', 'ean_8', 'code_128', 'code_39', 'itf', 'codabar'];
+// o.on(code) returns { ok, msg, add } and is called once for each item shown to the camera
+function posScanOpen(o) {
+  posScanClose(); const ac = window.AudioContext || window.webkitAudioContext;
+  const c = bcCam = { o, n: 0, last: '', seen: 0, cand: '', audio: null, facing: 'environment' }; try { c.audio = ac && new ac(); } catch (e) { /* no sound */ }
+  document.getElementById('pos-scan-title').textContent = o.title || 'Scan Barcodes';
+  document.getElementById('pos-scan-body').innerHTML = `<div class="bc-cam" id="bc-cam"><video id="bc-video" playsinline muted autoplay aria-label="Camera view"></video><div class="bc-aim" aria-hidden="true"></div><div class="bc-cam-note" id="bc-note">Starting the camera…</div></div>
+    <div class="bc-tools"><button type="button" class="btn btn-sm btn-secondary" id="bc-torch" style="display:none;" aria-pressed="false" onclick="posScanTorch()">Light</button><button type="button" class="btn btn-sm btn-secondary" id="bc-flip" style="display:none;" onclick="posScanFlip()">${posIc('i-refresh')}Switch Camera</button><label class="btn btn-sm btn-secondary" id="bc-photo">${posIc('i-camera')}Use a Photo<input type="file" accept="image/*" capture="environment" class="sr-only" onchange="posScanPhoto(this)"></label></div>
+    <div class="bc-out" id="bc-out" role="status" aria-live="polite"></div>
+    ${o.once ? '' : '<div class="form-hint" style="margin:0 0 12px;">To scan the same item again, move it out of view for a second, then show it again.</div>'}
+    <form class="bc-in" onsubmit="event.preventDefault();posScanTyped()"><input type="text" class="form-control" id="bc-type" autocomplete="off" spellcheck="false" aria-label="Type the barcode" placeholder="Or type the number under the bars"><button type="submit" class="btn btn-secondary">Enter</button></form>`;
+  openModal('modal-pos-scan'); posScanStart(c);
+}
+function posScanStop(c) { if (!c) return; clearTimeout(c.timer); if (c.stream) c.stream.getTracks().forEach(t => t.stop()); c.stream = null; }
+function posScanClose() { const c = bcCam; bcCam = null; if (c) { posScanStop(c); if (c.audio) c.audio.close().catch(() => {}); } const v = document.getElementById('bc-video'); if (v) v.srcObject = null; closeModal('modal-pos-scan'); if (c?.o.done) c.o.done(); }
+async function posScanStart(c) {
+  const note = m => { const el = document.getElementById('bc-note'); if (el) { el.textContent = m; el.style.display = m ? '' : 'none'; } }, run = c.run = {}; posScanStop(c); note('Starting the camera…');
+  if (!navigator.mediaDevices?.getUserMedia) { note('This browser can’t show the camera here. Use a photo or type the number.'); return; }
+  let s; const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: { ideal: c.facing } };
+  try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video }); }
+  catch (e) {
+    if (bcCam !== c || c.run !== run) return;
+    note(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'The camera is blocked. Allow it for this page in your browser, then try again. You can also use a photo or type the number.' : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No camera was found. Use a photo or type the number.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it and try again.' : 'The camera did not start. Use a photo or type the number.'); return;
+  }
+  if (bcCam !== c || c.run !== run) { s.getTracks().forEach(t => t.stop()); return; } // closed while the camera was starting
+  c.stream = s; const v = document.getElementById('bc-video'), tr = s.getVideoTracks()[0]; v.srcObject = s; try { await v.play(); } catch (e) { /* starts by itself */ } if (bcCam !== c || c.run !== run) return; note('');
+  tr.onended = () => { if (bcCam === c && c.run === run) note('The camera stopped. Close this window and open it again.'); };
+  try { const cap = tr.getCapabilities?.() || {}; document.getElementById('bc-torch').style.display = cap.torch ? '' : 'none'; if (cap.focusMode?.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { /* optional extras */ }
+  try { document.getElementById('bc-flip').style.display = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length > 1 ? '' : 'none'; } catch (e) { /* one camera */ }
+  if (c.det === undefined) { c.det = null; try { if ('BarcodeDetector' in window) { const have = await BarcodeDetector.getSupportedFormats(), f = BC_FORMATS.filter(x => have.includes(x)); if (f.length) c.det = new BarcodeDetector({ formats: f }); } } catch (e) { /* use our own reader */ } }
+  if (bcCam === c && c.run === run) posScanTick(c, run);
+}
+async function posScanFrame(src, w, h, c, full) {
+  if (c.det) { try { const r = await c.det.detect(src); if (r.length === 1 && r[0].rawValue) return posCodeKey(r[0].rawValue) === r[0].rawValue.toLowerCase() ? r[0].rawValue : r[0].rawValue.slice(1); if (r.length > 1) return ''; } catch (e) { c.det = null; } }
+  // Only the middle of the picture is read, where the frame is drawn
+  const cw = full ? w : w * .9, ch = full ? h : h * .7, k = Math.min(1, 1280 / Math.max(cw, ch)), cv = c.cv || (c.cv = document.createElement('canvas')); cv.width = Math.round(cw * k); cv.height = Math.round(ch * k);
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cv.width, cv.height); return bcRead(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.code || '';
+}
+async function posScanTick(c, run) {
+  const v = document.getElementById('bc-video'); if (bcCam !== c || c.run !== run || !v) return; let took = 0;
+  if (v.readyState >= 2 && v.videoWidth && !document.hidden) {
+    const t0 = performance.now(), code = await posScanFrame(v, v.videoWidth, v.videoHeight, c); took = performance.now() - t0; if (bcCam !== c || c.run !== run) return; const now = Date.now();
+    if (code) { if (code === c.last) c.seen = now; else if (code === c.cand) { c.last = code; c.seen = now; c.cand = ''; posScanHit(c, code); } else c.cand = code; } // two pictures in a row must agree
+    else if (c.last && now - c.seen > 1200) c.last = ''; // the item was taken away, so the next one can be the same product
+  }
+  if (bcCam === c && c.run === run) c.timer = setTimeout(() => posScanTick(c, run), Math.max(60, Math.min(250, took)));
+}
+function posScanHit(c, code) {
+  let r; try { r = c.o.on(code) || { ok: true, msg: code }; } catch (e) { r = { ok: false, msg: e.message }; }
+  const f = document.activeElement; if (f && !f.closest('#modal-pos-scan') && f !== document.body) f.blur(); // keeps the phone keyboard from covering the camera
+  posScanBeep(c, r.ok); if (navigator.vibrate) navigator.vibrate(r.ok ? 60 : [60, 60, 60]);
+  if (c.o.once && r.ok) { posScanClose(); return; } if (r.ok) c.n++;
+  const out = document.getElementById('bc-out'); if (!out) return; out.className = 'bc-out ' + (r.ok ? 'ok' : 'bad'); out.innerHTML = `${posIc(r.ok ? 'i-check' : 'i-alert')}<div style="flex:1;min-width:0;"><strong>${pe(r.msg)}</strong>${r.sub ? `<div>${pe(r.sub)}</div>` : ''}</div>${r.add ? posBtn('Add Product', 'posScanNew(this.dataset.code)', 'btn-sm btn-primary').replace('<button ', `<button data-code="${pe(code)}" `) : ''}`;
+  const cam = document.getElementById('bc-cam'); cam.classList.remove('ok', 'bad'); void cam.offsetWidth; cam.classList.add(r.ok ? 'ok' : 'bad');
+}
+function posScanBeep(c, ok) { const a = c.audio; if (!a) return; try { if (a.state === 'suspended') a.resume(); const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.frequency.value = ok ? 1050 : 260; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + (ok ? .12 : .3)); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .32); } catch (e) { /* no sound */ } }
+function posScanTyped() { const el = document.getElementById('bc-type'), v = el.value.trim(); if (!v || !bcCam) return; el.value = ''; posScanHit(bcCam, v); }
+async function posScanTorch() { const c = bcCam, tr = c?.stream?.getVideoTracks()[0]; if (!tr) return; c.torch = !c.torch; try { await tr.applyConstraints({ advanced: [{ torch: c.torch }] }); document.getElementById('bc-torch').setAttribute('aria-pressed', c.torch); } catch (e) { toast('The light could not be turned on.', 'error'); } }
+function posScanFlip() { const c = bcCam; if (!c) return; c.facing = c.facing === 'environment' ? 'user' : 'environment'; posScanStart(c); }
+function posScanPhoto(input) {
+  const f = input.files[0], c = bcCam; input.value = ''; if (!f || !c) return; const url = URL.createObjectURL(f), im = new Image();
+  im.onerror = () => { URL.revokeObjectURL(url); toast('That file is not a picture.', 'error'); };
+  im.onload = async () => { if (c.det === undefined) c.det = null; const code = await posScanFrame(im, im.naturalWidth, im.naturalHeight, c) || await posScanFrame(im, im.naturalWidth, im.naturalHeight, c, true); URL.revokeObjectURL(url); if (bcCam !== c) return; if (code) posScanHit(c, code); else { posScanBeep(c, false); const o = document.getElementById('bc-out'); o.className = 'bc-out bad'; o.textContent = 'No barcode found in that photo. Move closer, keep it sharp, and fill the picture with the bars.'; } };
+  im.src = url;
+}
+function posScanNew(code) { posScanClose(); if (document.getElementById('modal-pos').classList.contains('open')) closeModal('modal-pos'); posQuickAdd('', code); }
+document.addEventListener('visibilitychange', () => { const c = bcCam; if (c && !document.hidden && c.stream && c.stream.getVideoTracks()[0]?.readyState === 'ended') posScanStart(c); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && bcCam) { e.stopPropagation(); posScanClose(); } }, true);
+
+// ---- where the camera is used ----
+function posScanRegister() {
+  posScanOpen({ title: 'Scan Items to Sell', on: code => {
+    const p = posFindCode(code); if (!p) return { ok: false, msg: 'No product has this barcode', sub: code, add: posCan('add_products') };
+    const n = () => posCart.lines.filter(l => l.product_id === p.product_id).reduce((s, l) => s + l.qty, 0), b = n(); posAdd(p.product_id); const a = n(); if (a === b) return { ok: false, msg: `${p.name} was not added`, sub: 'Not enough in stock' };
+    const pr = posPriced(); return { ok: true, msg: `${p.name} · ${pm(p.price_cents)}`, sub: `${a} in the cart. Total ${pm(pr.total)}` };
+  } });
+}
+function posScanMini(k) {
+  posScanOpen({ title: 'Scan Merchandise', on: code => {
+    const p = posFindCode(code); if (!p) return { ok: false, msg: 'No product has this barcode', sub: code };
+    const n = () => posMiniCart(k).lines.filter(l => l.product_id === p.product_id).reduce((s, l) => s + l.qty, 0), b = n(); posMiniAdd(k, p.product_id); const a = n();
+    return a === b ? { ok: false, msg: `${p.name} was not added`, sub: 'Not enough in stock' } : { ok: true, msg: `${p.name} · ${pm(p.price_cents)}`, sub: `${a} added` };
+  } });
+}
+function posScanReceive() {
+  posScanOpen({ title: 'Scan Items Received', on: code => { const p = posFindCode(code); if (!p) return { ok: false, msg: 'No product has this barcode', sub: code }; if (p.track === false) return { ok: false, msg: `${p.name} is not tracked in inventory` }; posRecvAdd(p.product_id, 1); return { ok: true, msg: p.name, sub: `${posRecv.find(r => r.id === p.product_id).qty} received` }; } });
+}
+function posCountCode(code) {
+  const p = posFindCode(code); if (!p) return { ok: false, msg: 'No product has this barcode', sub: code };
+  const el = [...document.querySelectorAll('[data-count]')].find(e => e.dataset.count === p.product_id); if (!el) return { ok: false, msg: `${p.name} is not on this list` };
+  el.value = String((posInt(el.value) || 0) + 1); el.dispatchEvent(new Event('input')); el.scrollIntoView({ block: 'nearest' }); return { ok: true, msg: p.name, sub: `${el.value} counted` };
+}
+function posCountEnter(el) { const v = el.value.trim(); el.value = ''; if (!v) return; const r = posCountCode(v); toast(r.sub && r.ok ? `${r.msg}: ${r.sub}` : r.msg, r.ok ? 'success' : 'error'); el.focus(); }
+function posScanLookup() {
+  posScanOpen({ title: 'Find a Product', on: code => { const p = posFindCode(code, PD.products); if (!p) return { ok: false, msg: 'No product has this barcode', sub: code, add: posCan('add_products') }; setTimeout(() => { posScanClose(); posProductForm(p.product_id); }, 0); return { ok: true, msg: p.name }; } });
+}
 </script>
 <!-- pdf-lib 1.17.1 (MIT): joins the rental agreement and its signature page into one PDF. Built in so the app works offline. -->
 <script>

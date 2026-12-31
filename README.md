@@ -21,6 +21,8 @@ Sells locks, boxes and other merchandise, and tracks inventory. It is in the sid
 3. **Sales Register → Products & Inventory**: use Starter Products, Add Product or Import CSV, then enter your real costs and quantities. Nothing is added for you.
 4. **Settings → User Management**: choose what each user may do. Admins can do everything.
 
+**Barcodes:** products without one can be given one (Create on the product form), and Barcode Labels prints them on Avery 5160 or 5167 sheets or a label printer. Scan buttons use the device's camera, or a USB/Bluetooth scanner can be used. The camera needs an `https://` address and your permission; nothing it sees is saved or sent.
+
 Things that are not connected yet:
 
 - **Cards, Stripe, PayPal, Cash App**: recorded only. StorVanna does not charge anyone. Charging cards needs a processor account and a small server to hold its secret keys. Never type a card number into StorVanna.
