@@ -863,6 +863,15 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
   border-left-width: 4px;
   margin-bottom: 16px;
 }
+.pay-units { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.pay-units legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; color: var(--text-secondary); }
+.pay-units-list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pay-unit { display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 14px; min-height: 44px; font-size: 14px; font-weight: 500; color: var(--text-primary); cursor: pointer; }
+.pay-unit + .pay-unit { border-top: 1px solid var(--border-light); }
+.pay-unit input { flex: none; margin: 0; }
+.pay-unit .pay-unit-name { flex: 1; min-width: 0; }
+.pay-unit .pay-unit-owed { text-align: right; white-space: nowrap; font-weight: 600; }
+.pay-unit:has(input:checked) { background: var(--brand-tint); }
 .alert-info { background: var(--brand-tint); border-color: var(--brand-tint-2); border-left-color: var(--brand); color: #1E1B6B; }
 .note-remind-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-primary); cursor: pointer; margin: 0; }
 .note-remind-toggle .ic { width: 16px; height: 16px; color: var(--brand-ink); }
@@ -2412,20 +2421,15 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
       <button class="modal-close" aria-label="Close" onclick="closeModal('modal-payment')"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="form-group">
-        <label for="pay-rental" id="pay-rental-label">Unit / Customer *</label>
-        <select class="form-control" id="pay-rental" onchange="document.getElementById('pay-amount').value='';onPaymentRentalChange()">
-          <option value="">— Select Unit / Customer —</option>
-        </select>
+      <div class="form-group" id="pay-customer-wrap">
+        <label for="pay-customer">Customer *</label>
+        <select class="form-control" id="pay-customer" onchange="renderPayUnits()"></select>
       </div>
+      <fieldset class="pay-units" id="pay-units-wrap" style="display:none;">
+        <legend id="pay-units-label">Units to pay for *</legend>
+        <div class="pay-units-list" id="pay-units"></div>
+      </fieldset>
       <div id="pay-balance-info" style="display:none;" class="alert alert-info"></div>
-      <div class="form-group" id="pay-alloc-wrap" style="display:none;">
-        <label for="pay-alloc">Apply payment to</label>
-        <select class="form-control" id="pay-alloc">
-          <option value="oldest">Oldest unpaid charges first, all units</option>
-          <option value="unit">This unit first, then anything else owed</option>
-        </select>
-      </div>
       <div class="form-row">
         <div class="form-group">
           <label>Payment Type *</label>
@@ -3164,6 +3168,10 @@ function makeEntry(type, f) {
   if (!('actor_username' in e)) e.actor_username = currentUser?.username || '';
   return e;
 }
+// Unit numbers an entry is for, like "#1, #4" (a payment can cover several units)
+function entryUnits(e) {
+  return (e.unit_numbers || [e.unit_number]).filter(u => u != null).map(u => '#' + u).join(', ');
+}
 function entryLabel(e, byTxn) {
   if (e.type === 'reversal') {
     const o = byTxn && byTxn[e.reverses];
@@ -3193,7 +3201,7 @@ function sortChrono(a, b) {
 
 // ---- allocation: which charges each payment/credit pays ----
 // Credits pay the oldest unpaid charges first (by due date). A credit can be pointed at one
-// unit (alloc_rental_id) or one charge (target_txn); it pays those first and any extra goes to
+// unit (alloc_rental_id), several units (alloc_rental_ids) or one charge (target_txn); it pays those first and any extra goes to
 // the oldest remaining charges. A reversal and the entry it reverses cancel each other and are
 // left out. Options: before = only credits dated before this day and charges due before it
 // (used to decide whether rent was still unpaid when the grace period ended).
@@ -3227,6 +3235,7 @@ function allocateEntries(entries, opts) {
       : charges.filter(ch => !isDep(ch)).concat(charges.filter(isDep));
     if (cr.target_txn) apply(pool.filter(ch => ch.e.txn_id === cr.target_txn));
     if (cr.alloc_rental_id != null) apply(pool.filter(ch => ch.e.rental_id === cr.alloc_rental_id));
+    if (cr.alloc_rental_ids) apply(pool.filter(ch => cr.alloc_rental_ids.includes(ch.e.rental_id)));
     apply(pool);
     unapplied += left;
   }
@@ -3893,7 +3902,7 @@ async function openReverseModal(entryId) {
   document.getElementById('rv-reason').value = '';
   document.getElementById('rv-title').textContent = waive ? 'Waive Late Fee' : 'Reverse Transaction';
   document.getElementById('rv-btn').innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>${waive ? 'Waive Fee' : 'Reverse'}`;
-  document.getElementById('rv-info').innerHTML = `<strong>${entryLabel(e)}</strong> of <strong>${money(e.amount_cents)}</strong> on ${fmtDate(e.date)}${e.unit_number != null ? `, Unit #${escHtml(String(e.unit_number))}` : ''}${e.receipt_no ? ` (receipt ${e.receipt_no})` : ''}.<br>
+  document.getElementById('rv-info').innerHTML = `<strong>${entryLabel(e)}</strong> of <strong>${money(e.amount_cents)}</strong> on ${fmtDate(e.date)}${entryUnits(e) ? `, Unit ${escHtml(entryUnits(e))}` : ''}${e.receipt_no ? ` (receipt ${e.receipt_no})` : ''}.<br>
     ${waive ? 'The fee comes off the balance.' : e.type === 'payment' ? 'The payment comes off the account and the balance goes back up.' : e.type === 'deposit' ? 'The deposit is taken off the deposit held.' : 'The amount is cancelled on the account.'}
     The original stays in the history, marked reversed.`;
   openModal('modal-reverse');
@@ -3919,7 +3928,7 @@ async function reverseEntry(entryId, reason) {
     const e = await t.get('ledger', entryId);
     if (!e) throw new Error('Transaction not found.');
     if (e.type === 'reversal' || e.reverses) throw new Error('A reversal cannot itself be reversed.');
-    const rv = makeEntry('reversal', { customer_id: e.customer_id, rental_id: e.rental_id, unit_id: e.unit_id, unit_number: e.unit_number, reverses: e.txn_id, reverses_entry_id: e.entry_id, delta_cents: -(e.delta_cents || 0), date: isoToday(), reason, description: `${e.type === 'late_fee' ? 'Waived' : 'Reversed'}: ${entryLabel(e)} of ${money(e.amount_cents)} from ${fmtDate(e.date)}`, idem_key: `rev:${e.txn_id}` });
+    const rv = makeEntry('reversal', { customer_id: e.customer_id, rental_id: e.rental_id, unit_id: e.unit_id, unit_number: e.unit_number, ...(e.unit_numbers ? { unit_numbers: e.unit_numbers } : {}), reverses: e.txn_id, reverses_entry_id: e.entry_id, delta_cents: -(e.delta_cents || 0), date: isoToday(), reason, description: `${e.type === 'late_fee' ? 'Waived' : 'Reversed'}: ${entryLabel(e)} of ${money(e.amount_cents)} from ${fmtDate(e.date)}`, idem_key: `rev:${e.txn_id}` });
     rv.amount_cents = e.amount_cents;
     const id = await t.addOnce('ledger', rv);
     if (id == null) throw new Error('This transaction was already reversed.');
@@ -4146,19 +4155,25 @@ async function loadData() {
 //   still owed, the extra is recorded as a separate deposit payment.
 // idempotencyKey makes retries safe: the same key is never recorded twice (use the payment
 // processor's id here when card payments are added, so webhook retries cannot double-post).
+// rentals = the units being paid for. allocToUnits: those units' charges and deposits are paid before
+//   the customer's other units; without it the oldest charges on any unit are paid first.
 async function recordPayment(p) {
-  const existing = p.idempotencyKey ? allLedger.find(e => e.idem_key === p.idempotencyKey || e.idem_key === p.idempotencyKey + ':dep') : null;
+  const chosen = p.rentals, first = chosen[0], chosenIds = chosen.map(r => r.rental_id);
+  const existing = p.idempotencyKey ? allLedger.find(e => e.idem_key === p.idempotencyKey || String(e.idem_key || '').startsWith(p.idempotencyKey + ':dep')) : null;
   if (existing) return { ...existing, duplicate: true };
   await refreshFinance();
-  const cid = p.rental.customer_id;
+  const cid = first.customer_id;
   const fc = finCustomer(cid);
   const customer = await txGet('customers', cid);
   const units = await txGetAll('units');
   const rentals = await txGetAll('rentals');
   const unitNo = id => units.find(u => u.unit_id === id)?.unit_number ?? '?';
-  const base = { customer_id: cid, rental_id: p.rental.rental_id, unit_id: p.rental.unit_id, unit_number: unitNo(p.rental.unit_id), date: p.date, method: p.method, reference: p.reference || '', notes: p.notes || '' };
+  const base = { customer_id: cid, rental_id: first.rental_id, unit_id: first.unit_id, unit_number: unitNo(first.unit_id), date: p.date, method: p.method, reference: p.reference || '', notes: p.notes || '' };
+  const several = chosen.length > 1 ? { unit_numbers: chosen.map(r => unitNo(r.unit_id)) } : {};
+  const alloc = !p.allocToUnits ? {} : chosen.length > 1 ? { alloc_rental_ids: chosenIds } : { alloc_rental_id: first.rental_id };
+  const isChosen = ch => chosenIds.includes(ch.e.rental_id);
   const openDeposits = fc.charges.filter(ch => ch.e.type === 'deposit_charge' && ch.remaining > 0)
-    .sort((a, b) => (a.e.rental_id === p.rental.rental_id ? -1 : 0) - (b.e.rental_id === p.rental.rental_id ? -1 : 0));
+    .sort((a, b) => isChosen(b) - isChosen(a));
   const depositOwed = openDeposits.reduce((s, ch) => s + ch.remaining, 0);
   const sim = fc.entries.slice();
   const entries = [];   // { e, isNewCharge }
@@ -4167,19 +4182,23 @@ async function recordPayment(p) {
     depPart = p.amountCents;
     if (depositOwed && depPart > depositOwed) throw new Error(`Only ${money(depositOwed)} of security deposit is owed. Record the rest as a rent / balance payment.`);
     if (!depositOwed) {
+      if (chosen.length > 1) throw new Error('No security deposit is owed. To add a deposit, choose one unit.');
       newDepCharge = makeEntry('deposit_charge', { ...base, due_date: p.date, amount_cents: depPart, description: 'Security deposit', method: undefined, reference: undefined, notes: undefined });
       ['method','reference','notes'].forEach(k => delete newDepCharge[k]);
       sim.push(newDepCharge);
     }
   } else {
-    const trial = makeEntry('payment', { ...base, amount_cents: p.amountCents, alloc_rental_id: p.allocToUnit ? p.rental.rental_id : undefined });
-    const res = allocateEntries(sim.concat([trial]));
-    const applied = (res.allocations[trial.txn_id] || []).reduce((s, l) => s + l.cents, 0);
-    depPart = Math.min(p.amountCents - applied, depositOwed);
+    const trial = makeEntry('payment', { ...base, ...alloc, amount_cents: p.amountCents });
+    const lines = allocateEntries(sim.concat([trial])).allocations[trial.txn_id] || [];
+    const sum = (list, k) => list.reduce((s, x) => s + x[k], 0);
+    // With units chosen: their rent and fees, then their deposits, then the other units
+    const own = p.allocToUnits ? Math.min(p.amountCents - sum(lines.filter(l => chosenIds.includes(l.charge.rental_id)), 'cents'), sum(openDeposits.filter(isChosen), 'remaining')) : 0;
+    const left = Math.max(0, p.amountCents - own - sum(lines, 'cents'));
+    depPart = own + Math.min(left, depositOwed - own);
     rentPart = p.amountCents - depPart;
   }
   let running = fc.balance + (newDepCharge ? newDepCharge.delta_cents : 0);
-  const custUnits = [...new Set(rentals.filter(r => r.customer_id === cid && (r.status === 'active' || r.rental_id === p.rental.rental_id)).map(r => unitNo(r.unit_id)))];
+  const custUnits = [...new Set(rentals.filter(r => r.customer_id === cid && chosenIds.includes(r.rental_id)).map(r => unitNo(r.unit_id)))];
   const receiptFor = (e) => {
     const res = allocateEntries(sim.concat([e]));
     const allocation = (res.allocations[e.txn_id] || []).map(l => ({ charge_txn: l.charge.txn_id, description: entryLabel(l.charge) + (l.charge.period ? ` (due ${fmtDate(l.charge.period)})` : l.charge.date ? ` (${fmtDate(l.charge.date)})` : ''), unit_number: l.charge.unit_number, cents: l.cents, tax_cents: taxShare(l.charge, l.cents) }));
@@ -4192,17 +4211,29 @@ async function recordPayment(p) {
     sim.push(e);
   };
   if (rentPart > 0) {
-    const e = makeEntry('payment', { ...base, amount_cents: rentPart, pay_for: p.payFor || 'rent', alloc_rental_id: p.allocToUnit ? p.rental.rental_id : undefined, idem_key: p.idempotencyKey || undefined });
+    const e = makeEntry('payment', { ...base, ...several, ...alloc, amount_cents: rentPart, pay_for: p.payFor || 'rent', idem_key: p.idempotencyKey || undefined });
     receiptFor(e); entries.push(e);
   }
-  if (depPart > 0) {
-    const e = makeEntry('deposit_payment', { ...base, amount_cents: depPart, pay_for: 'deposit', alloc_rental_id: newDepCharge ? p.rental.rental_id : (openDeposits[0]?.e.rental_id ?? p.rental.rental_id), idem_key: p.idempotencyKey ? (rentPart > 0 ? p.idempotencyKey + ':dep' : p.idempotencyKey) : undefined, notes: rentPart > 0 ? ((p.notes ? p.notes + ' · ' : '') + `Part of a ${money(p.amountCents)} payment; this part paid the security deposit`) : (p.notes || '') });
-    receiptFor(e);
-    const heldBefore = finRental(e.alloc_rental_id).depositHeld;
-    e.receipt.deposit_held_cents = heldBefore + e.amount_cents;
-    entries.push(e);
+  // One deposit payment per unit, so each unit's Deposit Held is right
+  const depParts = newDepCharge ? [{ rental_id: first.rental_id, cents: depPart }] : [];
+  if (!newDepCharge) for (const ch of openDeposits) {
+    const cents = Math.min(depPart - depParts.reduce((s, d) => s + d.cents, 0), ch.remaining);
+    if (cents <= 0) continue;
+    const same = depParts.find(d => d.rental_id === ch.e.rental_id);
+    if (same) same.cents += cents; else depParts.push({ rental_id: ch.e.rental_id, cents });
   }
-  entries.forEach(e => { ['idem_key','alloc_rental_id'].forEach(k => { if (e[k] === undefined) delete e[k]; }); });
+  const isSplit = rentPart > 0 || depParts.length > 1;
+  depParts.forEach((d, i) => {
+    const r = rentals.find(r => r.rental_id === d.rental_id) || first;
+    const e = makeEntry('deposit_payment', { ...base, rental_id: r.rental_id, unit_id: r.unit_id, unit_number: unitNo(r.unit_id), amount_cents: d.cents, pay_for: 'deposit', alloc_rental_id: r.rental_id,
+      idem_key: !p.idempotencyKey ? undefined : entries.length ? `${p.idempotencyKey}:dep${i || ''}` : p.idempotencyKey,
+      notes: isSplit ? ((p.notes ? p.notes + ' · ' : '') + `Part of a ${money(p.amountCents)} payment; this part paid the security deposit`) : (p.notes || '') });
+    receiptFor(e);
+    e.receipt.units = [e.unit_number];
+    e.receipt.deposit_held_cents = finRental(r.rental_id).depositHeld + e.amount_cents;
+    entries.push(e);
+  });
+  entries.forEach(e => { if (e.idem_key === undefined) delete e.idem_key;; });
   return txRun(['ledger', 'settings', 'activity_log'], async t => {
     if (p.idempotencyKey) {
       const dup = await t.byIndex('ledger', 'idem_key', p.idempotencyKey);
@@ -5354,7 +5385,7 @@ async function renderProfilePayments() {
   const adjC = sum(e => origType(e) === 'adjustment');
   const woC = -sum(e => origType(e) === 'write_off');
   const hasMovedOutOwing = profileRentals.some(r => r.status !== 'active' && finRental(r.rental_id).balance > 0);
-  const unitOf = e => e.unit_number != null ? `#${escHtml(String(e.unit_number))}` : '—';
+  const unitOf = e => escHtml(entryUnits(e)) || '—';
   // Running balance, oldest first
   let run = 0;
   const rows = entries.map(e => { run += e.delta_cents; return { e, run }; }).reverse();
@@ -6316,7 +6347,7 @@ function filterPayments() {
     list = list.filter(e => {
       const c = custOf(e);
       const cname = c ? `${c.first_name} ${c.last_name}`.toLowerCase() : '';
-      return cname.includes(q) || String(e.unit_number ?? '').toLowerCase().includes(q) || entryLabel(e, byTxn).toLowerCase().includes(q) || (e.receipt_no || '').toLowerCase().includes(q) || (e.txn_id || '').toLowerCase().includes(q);
+      return cname.includes(q) || entryUnits(e).toLowerCase().includes(q) || entryLabel(e, byTxn).toLowerCase().includes(q) || (e.receipt_no || '').toLowerCase().includes(q) || (e.txn_id || '').toLowerCase().includes(q);
     });
   }
   list.sort((a,b) => sortChrono(b, a));
@@ -6344,7 +6375,7 @@ function filterPayments() {
     const canReverse = !e.reverses && !rev && e.type !== 'reversal';
     return `<tr class="${rev ? 'ledger-reversed' : ''}">
       <td class="date">${fmtDate(e.date)}</td>
-      <td>${e.unit_number != null ? `<strong>#${escHtml(String(e.unit_number))}</strong>` : '—'}</td>
+      <td>${entryUnits(e) ? `<strong>${escHtml(entryUnits(e))}</strong>` : '—'}</td>
       <td>${c ? `<span class="table-link" onclick="navigate('customer-profile',${c.customer_id})">${escHtml(c.first_name+' '+c.last_name)}</span>` : '—'}</td>
       <td><span class="badge ${e.type==='payment'?'badge-green':e.type==='deposit'||e.type==='deposit_payment'?'badge-blue':'badge-gray'}">${entryLabel(e, byTxn)}</span>${rev ? ' <span class="badge badge-gray">Reversed</span>' : ''}${e.receipt_no ? `<div class="muted" style="font-size:11px;">${e.receipt_no}</div>` : ''}</td>
       <td>${capitalize(e.method||'')}</td>
@@ -6552,7 +6583,7 @@ async function runReport(type) {
       <thead><tr><th>Date</th><th>Receipt</th><th>Unit</th><th>Customer</th><th>Type</th><th>Method</th><th>Amount</th></tr></thead>
       <tbody>${moneyRows.sort((a,b)=>sortChrono(b,a)).map(e => {
         const c = allCustomers.find(c=>c.customer_id===e.customer_id);
-        return `<tr><td>${fmtDate(e.date)}</td><td>${e.receipt_no || '—'}</td><td>${e.unit_number != null ? '#'+escHtml(String(e.unit_number)) : '—'}</td><td>${c?escHtml(c.first_name+' '+c.last_name):'—'}</td><td>${entryLabel(e, byTxn)}${isReversed(e) ? ' (reversed)' : ''}</td><td>${capitalize(e.method||'')}</td><td><strong>${money(cashCents(e, byTxn))}</strong></td></tr>`;
+        return `<tr><td>${fmtDate(e.date)}</td><td>${e.receipt_no || '—'}</td><td>${escHtml(entryUnits(e)) || '—'}</td><td>${c?escHtml(c.first_name+' '+c.last_name):'—'}</td><td>${entryLabel(e, byTxn)}${isReversed(e) ? ' (reversed)' : ''}</td><td>${capitalize(e.method||'')}</td><td><strong>${money(cashCents(e, byTxn))}</strong></td></tr>`;
       }).join('')}</tbody>
     </table></div>`;
   }
@@ -6586,7 +6617,7 @@ async function runReport(type) {
       <thead><tr><th>Recorded</th><th>By</th><th>Customer</th><th>Unit</th><th>Entry</th><th>Date</th><th class="num">Balance effect</th><th>Transaction</th><th>Reason / notes</th></tr></thead>
       <tbody>${list.map(e => {
         const c = allCustomers.find(c=>c.customer_id===e.customer_id);
-        return `<tr><td>${fmtDateTime(e.created_at)}</td><td>${escHtml(e.actor||'')}</td><td>${c?escHtml(c.first_name+' '+c.last_name):'<em>missing</em>'}</td><td>${e.unit_number != null ? '#'+escHtml(String(e.unit_number)) : '—'}</td><td>${entryLabel(e, byTxn)}${isReversed(e) ? ' (reversed)' : ''}${e.receipt_no ? ' · '+e.receipt_no : ''}</td><td>${fmtDate(e.date)}</td><td class="num">${e.delta_cents ? money(e.delta_cents) : (depositCents(e, byTxn) ? money(depositCents(e, byTxn)) + ' dep.' : '—')}</td><td style="font-family:monospace;font-size:11px;">${escHtml(e.txn_id)}</td><td>${escHtml(e.reason || e.notes || e.description || '')}</td></tr>`;
+        return `<tr><td>${fmtDateTime(e.created_at)}</td><td>${escHtml(e.actor||'')}</td><td>${c?escHtml(c.first_name+' '+c.last_name):'<em>missing</em>'}</td><td>${escHtml(entryUnits(e)) || '—'}</td><td>${entryLabel(e, byTxn)}${isReversed(e) ? ' (reversed)' : ''}${e.receipt_no ? ' · '+e.receipt_no : ''}</td><td>${fmtDate(e.date)}</td><td class="num">${e.delta_cents ? money(e.delta_cents) : (depositCents(e, byTxn) ? money(depositCents(e, byTxn)) + ' dep.' : '—')}</td><td style="font-family:monospace;font-size:11px;">${escHtml(e.txn_id)}</td><td>${escHtml(e.reason || e.notes || e.description || '')}</td></tr>`;
       }).join('')}</tbody>
     </table></div>`;
   }
@@ -6697,10 +6728,11 @@ function printReport() {
 // Product name placeholder until a final name is chosen.
 const APP_NAME = 'StorVanna';
 // Bump APP_VERSION and add a RELEASE_NOTES entry (newest first, with v) with every release.
-const APP_VERSION = '2.2.8';
+const APP_VERSION = '2.2.9';
 const APP_RELEASE_DATE = '2026-12-30';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
+  { v: '2.2.9', date: '2026-12-30', items: ['Payment form: pick the customer, then tick one, several or all of their units to pay for', 'Payments and receipts show every unit a payment was for'] },
   { v: '2.2.8', date: '2026-12-30', items: ['Customer account: Take Payment now lists only that customer\'s units', 'Customer account: a payment goes to the unit you pick first, then anything else owed'] },
   { v: '2.2.7', date: '2026-12-29', items: ['Billing Defaults: choose whether rent is due on the same day for everyone or on each customer\'s move-in day', 'Move-in form: the first due date now follows your Billing Defaults and the move-in date'] },
   { v: '2.2.6', date: '2026-12-29', items: ['Customer account: the payment button in the Payments tab now says Take Payment'] },
@@ -7738,7 +7770,7 @@ async function exportData() {
   const byTxn = {}; data.ledger.forEach(e => { byTxn[e.txn_id] = e; });
   const revd = new Set(data.ledger.filter(e => e.reverses).map(e => e.reverses));
   data.payments = data.ledger.filter(e => ['payment','deposit_payment','deposit','refund','deposit_refund'].includes(e.type)).map(e => ({
-    txn_id: e.txn_id, receipt_no: e.receipt_no || null, date: e.date, customer_id: e.customer_id, rental_id: e.rental_id ?? null, unit_number: e.unit_number ?? null,
+    txn_id: e.txn_id, receipt_no: e.receipt_no || null, date: e.date, customer_id: e.customer_id, rental_id: e.rental_id ?? null, unit_number: e.unit_number ?? null, ...(e.unit_numbers ? { unit_numbers: e.unit_numbers } : {}),
     type: e.type, method: e.method || null, amount_cents: (LEDGER_TYPES[e.type].cash || 1) * e.amount_cents, reference: e.reference || e.ref || null, reversed: revd.has(e.txn_id), recorded_by: e.actor || null
   }));
   data.payments_note = 'payments is a read-only list built from the ledger (money received is positive, money paid out negative, in cents). Importing a backup restores payments from the ledger, not from this list.';
@@ -9109,89 +9141,108 @@ function wizardBack() { wizardStep--; updateWizardUI(); }
 
 // =================== RECORD PAYMENT ========================
 let payNonce = null;
-// With a customerId (opened inside a customer's account) the unit list holds only that customer's units.
+let payAutoAmount = '';   // the amount the form filled in, so a typed amount is never replaced
+// With a customerId (opened inside a customer's account) the form is for that customer only.
+// With a rentalId that unit starts ticked.
 async function openRecordPaymentModal(rentalId, customerId) {
   await refreshFinance();
   allRentals = await txGetAll('rentals');
   allCustomers = await txGetAll('customers');
   allUnits = await txGetAll('units');
-  const select = document.getElementById('pay-rental');
-  // Current rentals, plus moved-out rentals that still owe money
-  const unitOf = r => allUnits.find(u => u.unit_id === r.unit_id);
-  const list = allRentals.filter(r => (!customerId || r.customer_id === customerId) &&
-    (r.status === 'active' || finRental(r.rental_id).balance > 0 || r.rental_id === rentalId));
-  const label = document.getElementById('pay-rental-label');
-  if (customerId) {
-    const c = allCustomers.find(c => c.customer_id === customerId);
-    label.textContent = c ? `Unit for ${c.first_name} ${c.last_name} *` : 'Unit *';
-    // Current units first, then moved-out ones, each by unit number
-    list.sort((a, b) => (a.status !== 'active') - (b.status !== 'active') ||
-      String(unitOf(a)?.unit_number ?? '').localeCompare(String(unitOf(b)?.unit_number ?? ''), undefined, { numeric: true }));
-    select.innerHTML = list.map(r => {
-      const u = unitOf(r), owed = finRental(r.rental_id).balance;
-      return `<option value="${r.rental_id}">Unit #${escHtml(String(u?.unit_number ?? '?'))}${u?.unit_size ? ` (${escHtml(u.unit_size)})` : ''} — $${fmt(r.monthly_rate||0)}/mo${owed > 0 ? ` — ${money(owed)} owed` : ''}${r.status !== 'active' ? ' (moved out)' : ''}</option>`;
-    }).join('') || '<option value="">No units to pay for</option>';
-  } else {
-    label.textContent = 'Unit / Customer *';
-    select.innerHTML = '<option value="">— Select Unit / Customer —</option>' +
-      list.map(r => {
-        const u = unitOf(r);
-        const c = allCustomers.find(c => c.customer_id === r.customer_id);
-        return `<option value="${r.rental_id}">${u ? '#'+escHtml(String(u.unit_number)) : '?'} — ${c ? escHtml(c.first_name+' '+c.last_name) : '?'}${r.status !== 'active' ? ' (moved out)' : ''}</option>`;
-      }).join('');
-  }
-  if (rentalId) select.value = rentalId;
+  const startCustomer = customerId || allRentals.find(r => r.rental_id === rentalId)?.customer_id || '';
+  const nameOf = c => `${c.first_name || ''} ${c.last_name || ''}`.trim();
+  const list = allCustomers.filter(c => c.customer_id === startCustomer || payableRentals(c.customer_id).length)
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  document.getElementById('pay-customer').innerHTML = '<option value="">— Select Customer —</option>' +
+    list.map(c => `<option value="${c.customer_id}">${escHtml(nameOf(c))} — ${escHtml(payableRentals(c.customer_id).map(r => '#' + payUnitNo(r)).join(', ') || 'no units')}</option>`).join('');
+  document.getElementById('pay-customer').value = startCustomer;
+  document.getElementById('pay-customer-wrap').style.display = customerId ? 'none' : '';
+  const own = customerId && allCustomers.find(c => c.customer_id === customerId);
+  document.getElementById('pay-units-label').textContent = own ? `Units to pay for ${nameOf(own)} *` : 'Units to pay for *';
   payNonce = newTxnId();   // one key per opened form: a double-submit cannot record twice
   document.getElementById('pay-date').value = isoToday();
   document.getElementById('pay-date').max = isoToday();
-  document.getElementById('pay-amount').value = '';
   document.getElementById('pay-ref').value = '';
   document.getElementById('pay-notes').value = '';
   document.getElementById('pay-type').value = 'rent';
   document.getElementById('pay-method').value = 'cash';
-  document.getElementById('pay-alloc').value = customerId ? 'unit' : 'oldest';   // inside an account, pay the chosen unit first
-  onPaymentRentalChange();
+  renderPayUnits(rentalId);
   openModal('modal-payment');
 }
-
-async function onPaymentRentalChange() {
-  const rentalId = parseInt(document.getElementById('pay-rental').value);
+function payUnitNo(r) { return String(allUnits.find(u => u.unit_id === r.unit_id)?.unit_number ?? '?'); }
+// Current units, then moved-out units that still owe money, each by unit number
+function payableRentals(customerId) {
+  return allRentals.filter(r => r.customer_id === customerId && (r.status === 'active' || finRental(r.rental_id).balance > 0))
+    .sort((a, b) => (a.status !== 'active') - (b.status !== 'active') || payUnitNo(a).localeCompare(payUnitNo(b), undefined, { numeric: true }));
+}
+function chosenPayRentals() {
+  return [...document.querySelectorAll('#pay-units input[data-rental]:checked')].map(i => allRentals.find(r => r.rental_id === parseInt(i.dataset.rental))).filter(Boolean);
+}
+// Draws the customer's units. One unit starts ticked; with several, staff choose.
+function renderPayUnits(rentalId) {
+  const cid = parseInt(document.getElementById('pay-customer').value);
+  const list = cid ? payableRentals(cid) : [];
+  document.getElementById('pay-units-wrap').style.display = cid ? '' : 'none';
+  const row = (attrs, name, owed) => `<label class="pay-unit"><input type="checkbox" ${attrs}><span class="pay-unit-name">${name}</span><span class="pay-unit-owed">${owed}</span></label>`;
+  document.getElementById('pay-units').innerHTML = !list.length ? '<div class="pay-unit" style="cursor:default;">No units to pay for</div>' :
+    (list.length > 1 ? row('id="pay-units-all" onchange="togglePayUnitsAll(this.checked)"', `<strong>${list.length === 2 ? 'Both units' : `All ${list.length} units`}</strong>`, '') : '') +
+    list.map(r => {
+      const u = allUnits.find(u => u.unit_id === r.unit_id), owed = finRental(r.rental_id).balance;
+      return row(`data-rental="${r.rental_id}" onchange="onPayUnitsChange()" ${list.length === 1 || r.rental_id === rentalId ? 'checked' : ''}`,
+        `<strong>#${escHtml(payUnitNo(r))}</strong>${u?.unit_size ? ` ${escHtml(u.unit_size)}` : ''} · $${fmt(r.monthly_rate || 0)}/mo${r.status !== 'active' ? ' (moved out)' : ''}`,
+        owed > 0 ? `${money(owed)} owed` : 'Nothing owed');
+    }).join('');
+  document.getElementById('pay-amount').value = payAutoAmount = '';
+  onPayUnitsChange();
+}
+function togglePayUnitsAll(on) {
+  document.querySelectorAll('#pay-units input[data-rental]').forEach(i => { i.checked = on; });
+  onPayUnitsChange();
+}
+function onPayUnitsChange() {
   const infoEl = document.getElementById('pay-balance-info');
-  const allocWrap = document.getElementById('pay-alloc-wrap');
-  if (!rentalId) { infoEl.style.display = 'none'; allocWrap.style.display = 'none'; return; }
-  const rental = allRentals.find(r => r.rental_id === rentalId);
-  if (!rental) { infoEl.style.display = 'none'; return; }
-  const fc = finCustomer(rental.customer_id);
-  const fr = finRental(rentalId);
-  const unit = allUnits.find(u => u.unit_id === rental.unit_id);
-  const others = allRentals.filter(r => r.customer_id === rental.customer_id && r.rental_id !== rentalId && (r.status === 'active' || finRental(r.rental_id).balance > 0));
-  allocWrap.style.display = others.length ? '' : 'none';
-  infoEl.style.display = '';
-  infoEl.innerHTML = `
-    <strong>Unit #${escHtml(String(unit?.unit_number ?? '?'))}</strong> — Monthly Rate: <strong>$${fmt(rental.monthly_rate||0)}</strong>${taxNote('rent', toCents(rental.monthly_rate))}<br>
-    ${others.length ? `This unit owes <strong>${money(fr.balance)}</strong>. ` : ''}
-    Account balance: ${fc.balance > 0 ? `<strong${fc.pastDue > 0 ? ' style="color:var(--status-late-11);"' : ''}>${money(fc.balance)} owed</strong>` : fc.balance < 0 ? `<strong style="color:var(--green);">${money(-fc.balance)} credit</strong>` : '<strong style="color:var(--green);">Current (no balance)</strong>'}
-    ${fc.pastDue > 0 ? ` — <strong style="color:var(--status-late-11);">${money(fc.pastDue)} past due, ${fc.daysLate} days</strong>` : ''}
-    ${rental.status === 'active' ? ` — Next Due: <strong>${rental.next_due_date ? fmtDate(rental.next_due_date) : '—'}</strong>` : ' — <strong>Moved out</strong>'}
-  `;
+  const cid = parseInt(document.getElementById('pay-customer').value);
+  const list = cid ? payableRentals(cid) : [], chosen = chosenPayRentals();
+  const all = document.getElementById('pay-units-all');
+  if (all) { all.checked = chosen.length === list.length; all.indeterminate = chosen.length > 0 && !all.checked; }
+  infoEl.style.display = list.length ? '' : 'none';
   const amt = document.getElementById('pay-amount');
-  if (!amt.value) amt.value = fc.balance > 0 ? fromCents(fc.balance).toFixed(2) : fromCents(plusTax('rent', toCents(rental.monthly_rate))).toFixed(2);
+  let auto = '';
+  if (list.length) {
+    const fc = finCustomer(cid);
+    const owed = chosen.reduce((s, r) => s + finRental(r.rental_id).balance, 0);
+    const active = chosen.filter(r => r.status === 'active');
+    const nextDue = active.map(r => r.next_due_date).filter(Boolean).sort()[0];
+    infoEl.innerHTML = `
+      ${list.length > 1 ? (chosen.length ? `<strong>Paying for ${chosen.length > 1 ? 'units' : 'unit'} ${chosen.map(r => '#' + escHtml(payUnitNo(r))).join(', ')}</strong> — ${money(owed)} owed<br>` : '<strong>Choose which units this payment is for.</strong><br>') : ''}
+      Account balance: ${fc.balance > 0 ? `<strong${fc.pastDue > 0 ? ' style="color:var(--status-late-11);"' : ''}>${money(fc.balance)} owed</strong>` : fc.balance < 0 ? `<strong style="color:var(--green);">${money(-fc.balance)} credit</strong>` : '<strong style="color:var(--green);">Current (no balance)</strong>'}
+      ${fc.pastDue > 0 ? ` — <strong style="color:var(--status-late-11);">${money(fc.pastDue)} past due, ${fc.daysLate} days</strong>` : ''}
+      ${nextDue ? ` — Next Due: <strong>${fmtDate(nextDue)}</strong>` : ''}
+      ${chosen.length && chosen.length < list.length ? '<br>Anything extra goes to the other units.' : ''}`;
+    // What the ticked units owe (the whole balance when all are ticked), or their rent when nothing is owed
+    const due = chosen.length === list.length ? fc.balance : owed;
+    const cents = due > 0 ? due : active.reduce((s, r) => s + plusTax('rent', toCents(r.monthly_rate)), 0);
+    if (chosen.length && cents > 0) auto = fromCents(cents).toFixed(2);
+  }
+  if (!amt.value || amt.value === payAutoAmount) amt.value = auto;
+  payAutoAmount = auto;
 }
 
 let paySaving = false;
 async function savePayment(opts) {
   opts = opts || {};
   if (paySaving) return;
-  const rentalId = parseInt(document.getElementById('pay-rental').value);
+  const picked = chosenPayRentals();
   const type = document.getElementById('pay-type').value;
   const method = document.getElementById('pay-method').value;
   const amountCents = toCents(document.getElementById('pay-amount').value);
   const date = document.getElementById('pay-date').value;
-  if (!rentalId || !date) { toast('Unit / customer and date are required.', 'error'); return; }
+  if (!document.getElementById('pay-customer').value) { toast('Choose a customer.', 'error'); return; }
+  if (!picked.length) { toast('Choose at least one unit to pay for.', 'error'); return; }
+  if (!date) { toast('The payment date is required.', 'error'); return; }
   if (!(amountCents > 0)) { toast('Enter an amount above $0.00.', 'error'); return; }
   if (date > isoToday()) { toast('The payment date cannot be in the future.', 'error'); return; }
-  const rental = await txGet('rentals', rentalId);
-  if (!rental) { toast('Rental not found.', 'error'); return; }
+  const rental = picked[0];
   const kind = type === 'deposit' ? 'deposit' : 'payment';
   // Same customer, amount, date and method in the last 10 minutes looks like a repeated submit
   if (!opts.confirmedDuplicate) {
@@ -9207,14 +9258,14 @@ async function savePayment(opts) {
   if (btn) btn.disabled = true;
   try {
     const entry = await recordPayment({
-      rental, kind, amountCents, method, date, payFor: type,
+      rentals: picked, kind, amountCents, method, date, payFor: type,
       reference: document.getElementById('pay-ref').value.trim(),
       notes: document.getElementById('pay-notes').value.trim(),
-      allocToUnit: document.getElementById('pay-alloc').value === 'unit' && document.getElementById('pay-alloc-wrap').style.display !== 'none',
+      allocToUnits: picked.length < payableRentals(rental.customer_id).length,
       idempotencyKey: `pay:${payNonce}`
     });
     closeModal('modal-payment');
-    toast(entry.duplicate ? 'That payment was already recorded.' : entry.split ? `Payment of ${money(amountCents)} recorded: ${money(entry.amount_cents)} to rent and fees (receipt ${entry.receipt_no}), ${money(entry.split[0].amount_cents)} to the security deposit (receipt ${entry.split[0].receipt_no}).` : `Payment of ${money(amountCents)} recorded. Receipt ${entry.receipt_no}.`);
+    toast(entry.duplicate ? 'That payment was already recorded.' : entry.split ? `Payment of ${money(amountCents)} recorded: ${[entry, ...entry.split].map(e => `${money(e.amount_cents)} to ${e.type === 'deposit_payment' ? `the security deposit on unit #${e.unit_number}` : 'rent and fees'} (receipt ${e.receipt_no})`).join(', ')}.` : `Payment of ${money(amountCents)} recorded. Receipt ${entry.receipt_no}.`);
     await afterFinancialChange();
     openReceipt(entry.entry_id);
   } catch (err) {
