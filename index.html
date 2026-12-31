@@ -2422,7 +2422,7 @@ html[data-mode="dark"] .pd-card.is-1, html[data-mode="dark"] .pd-card.is-2 { --p
       <div class="form-group" id="pay-alloc-wrap" style="display:none;">
         <label for="pay-alloc">Apply payment to</label>
         <select class="form-control" id="pay-alloc">
-          <option value="oldest">Oldest unpaid charges first, all units (recommended)</option>
+          <option value="oldest">Oldest unpaid charges first, all units</option>
           <option value="unit">This unit first, then anything else owed</option>
         </select>
       </div>
@@ -6701,7 +6701,7 @@ const APP_VERSION = '2.2.8';
 const APP_RELEASE_DATE = '2026-12-30';
 const APP_DEVELOPER = { name: 'New Exodus LLC', site: 'https://neservicewv.com', phone: '(304) 360-2188' };
 const RELEASE_NOTES = [
-  { v: '2.2.8', date: '2026-12-30', items: ['Customer account: Take Payment now lists only that customer\'s units'] },
+  { v: '2.2.8', date: '2026-12-30', items: ['Customer account: Take Payment now lists only that customer\'s units', 'Customer account: a payment goes to the unit you pick first, then anything else owed'] },
   { v: '2.2.7', date: '2026-12-29', items: ['Billing Defaults: choose whether rent is due on the same day for everyone or on each customer\'s move-in day', 'Move-in form: the first due date now follows your Billing Defaults and the move-in date'] },
   { v: '2.2.6', date: '2026-12-29', items: ['Customer account: the payment button in the Payments tab now says Take Payment'] },
   { v: '2.2.5', date: '2026-12-29', items: ['Customer account: the payment button at the top now says Take Payment and opens the payment form'] },
@@ -9149,7 +9149,7 @@ async function openRecordPaymentModal(rentalId, customerId) {
   document.getElementById('pay-notes').value = '';
   document.getElementById('pay-type').value = 'rent';
   document.getElementById('pay-method').value = 'cash';
-  document.getElementById('pay-alloc').value = 'oldest';
+  document.getElementById('pay-alloc').value = customerId ? 'unit' : 'oldest';   // inside an account, pay the chosen unit first
   onPaymentRentalChange();
   openModal('modal-payment');
 }
